@@ -101,6 +101,8 @@ supabase db reset                             # apply it locally and test
 
 Commit the migration with the code that needs it. Add `enable row level security` and policies for any new table. Applying a migration to production is a separate step: ask the dev lead, and don't run `supabase db push` yourself.
 
+Only `@ucsd.edu` accounts can check in. The allowed domains are in the `allowed_email_domains` table; the local seed adds `test.dev`.
+
 The first migration was rebuilt from production's structure on 2026-12-23. It does not include auth provider settings, edge functions, secrets or storage file limits.
 
 ## Checks before a pull request
@@ -112,6 +114,14 @@ pnpm lint
 ```
 
 `pnpm lint` currently reports one existing error in `src/app/privacy/page.tsx` and some image warnings. Don't add new ones.
+
+CI runs these on every pull request, then rebuilds a database from the migrations and seed and runs the database tests. To run those locally:
+
+```bash
+supabase test db
+```
+
+The tests are in `supabase/tests/database/`. Add one when you add or change a policy.
 
 ## Stopping and troubleshooting
 

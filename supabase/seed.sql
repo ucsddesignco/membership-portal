@@ -1,5 +1,9 @@
 -- Local development seed. Fake data only.
 
+-- Lets the @test.dev accounts check in. Local only: db push does not apply the seed by default.
+
+insert into public.allowed_email_domains (domain) values ('test.dev');
+
 -- Users (password: password123)
 
 insert into auth.users (

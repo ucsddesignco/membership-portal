@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useEffect, useState } from 'react';
 import ThanksForAttending from './ThanksForAttending';
 import DevPasswordLogin, { isLocalSupabaseDev } from './DevPasswordLogin';
+import { checkinErrorMessage } from '@/lib/checkinError';
 import { bonusFor, computeStreak, multiplierFor } from '@/lib/streak';
 
 export default function CheckinButton({
@@ -146,11 +147,7 @@ export default function CheckinButton({
 
     if (error) {
       setStatus('error');
-      setErrorMsg(
-        error.code === '23505'
-          ? "You've already checked into this event."
-          : error.message,
-      );
+      setErrorMsg(checkinErrorMessage(error));
       return;
     }
 
