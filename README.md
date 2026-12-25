@@ -46,3 +46,33 @@ Feedback answers are anonymous in the export. Use these steps to pull them into 
 3. In Google Sheets, go to **File → Import → Upload**, then choose **Replace current sheet**. Keeping one tab per export works well.
 
 Save both queries as SQL Editor snippets so each export takes one click. The views can only be read from the dashboard. Signed-in members can't read them through the app API.
+
+## Shared team docs
+
+These keep teammates and coding agents working from the same information.
+
+| File | What it's for |
+| --- | --- |
+| `AGENTS.md` | Rules coding agents follow. `CLAUDE.md` imports it. |
+| `docs/architecture.md` | How the app on `main` fits together |
+| `docs/decisions/` | One file per major decision, with the reason |
+
+### Making a decision
+
+1. Add `docs/decisions/YYYY-MM-DD-short-name.md` in the same pull request as the change, with `Status: proposed`. The template is in [`docs/decisions/README.md`](docs/decisions/README.md).
+2. Discuss major decisions with the team and dev lead.
+3. Once agreed, the reviewer changes the status to `accepted` before merging.
+
+If your change makes `docs/architecture.md` wrong, update it in the same pull request.
+
+### Automation
+
+- **Session start (Claude Code only):** `.claude/settings.json` fetches `main` and lists commits to `docs/` and `AGENTS.md` that your branch doesn't have.
+- **Before an agent finishes (Claude Code only):** if watched files changed but `docs/architecture.md` didn't, `.claude/hooks/check-architecture.sh` asks the agent to check the doc. It asks once per set of changed files.
+- **Pull request check:** `decision-check` fails if a pull request changes a watched file without adding or updating a decision file. Watched: `supabase/migrations/`, `supabase/config.toml`, `package.json`, `pnpm-workspace.yaml`, `next.config.ts`, `src/app/api/`, `src/app/auth/` and `src/lib/supabase*`. If no decision was involved, add the `no-decision` label.
+
+The same check also shows a warning, without failing, when a pull request adds watched files but doesn't update `docs/architecture.md`.
+
+The check can't catch decisions that never reach a pull request, so write them down.
+
+This repository is public. Keep secrets, member data and unfixed security problems out of these docs.
