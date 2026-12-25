@@ -7,17 +7,23 @@ permissions:
   pull-requests: read
 jobs:
   check:
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-decision') }}
     runs-on: ubuntu-latest
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          NO_DECISION: ${{ contains(github.event.pull_request.labels.*.name, 'no-decision') }}
         run: |
           files=$(gh pr diff "$PR" --repo "$REPO" --name-only)
           watched='^(supabase/(migrations/|config\.toml)|package\.json|pnpm-workspace\.yaml|next\.config\.ts|src/app/(api|auth)/|src/lib/supabase)'
-          if echo "$files" | grep -qE "$watched" && ! echo "$files" | grep -qE '^docs/decisions/[0-9]{4}-'; then
+          # New watched files without an architecture update: warn people, never fail
+          added=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | select(.status == "added") | .filename')
+          new=$(echo "$added" | grep -E "$watched" | paste -sd ' ' -) || true
+          if [ -n "$new" ] && ! echo "$files" | grep -qx 'docs/architecture.md'; then
+            echo "::warning title=Check docs/architecture.md::New files added without updating it: $new"
+          fi
+          if [ "$NO_DECISION" != "true" ] && echo "$files" | grep -qE "$watched" && ! echo "$files" | grep -qE '^docs/decisions/[0-9]{4}-'; then
             echo "Add a file in docs/decisions/, or label the PR no-decision"
             exit 1
           fi

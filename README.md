@@ -59,6 +59,8 @@ If your change makes `docs/architecture.md` wrong, update it in the same pull re
 - **Before an agent finishes (Claude Code only):** if watched files changed but `docs/architecture.md` didn't, `.claude/hooks/check-architecture.sh` asks the agent to check the doc. It asks once per set of changed files.
 - **Pull request check:** `decision-check` fails if a pull request changes a watched file without adding or updating a decision file. Watched: `supabase/migrations/`, `supabase/config.toml`, `package.json`, `pnpm-workspace.yaml`, `next.config.ts`, `src/app/api/`, `src/app/auth/` and `src/lib/supabase*`. If no decision was involved, add the `no-decision` label.
 
+The same check also shows a warning, without failing, when a pull request adds watched files but doesn't update `docs/architecture.md`.
+
 The check can't catch decisions that never reach a pull request, so write them down.
 
 This repository is public. Keep secrets, member data and unfixed security problems out of these docs.
