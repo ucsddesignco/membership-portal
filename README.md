@@ -1,36 +1,151 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Membership Portal
 
-## Getting Started
+Event check-in and points for members. Built with Next.js and Supabase.
 
-First, run the development server:
+Development runs against a **local** Supabase database in Docker, filled with fake data. You don't need access to production, and nothing you do locally changes it.
+
+## Requirements
+
+- [Docker Desktop](https://docs.docker.com/get-started/get-docker/), running
+- [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) (`brew install supabase/tap/supabase`)
+- Node.js 22.12+ or 24
+- [pnpm](https://pnpm.io/installation)
+
+## First-time setup
+
+Run these from the repo root.
+
+**1. Install dependencies**
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With pnpm 11 or later this may end in `ERR_PNPM_IGNORED_BUILDS` for `sharp` and `unrs-resolver`. The packages are still installed and the app and tests run, so continue.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**2. Start the local database**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+supabase start
+```
 
-## Learn More
+The first run downloads the Docker images and takes a few minutes. It builds the tables from `supabase/migrations/` and loads test data from `supabase/seed.sql`.
 
-To learn more about Next.js, take a look at the following resources:
+**3. Create `.env.local`**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+supabase status -o env
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Create a file named `.env.local` in the repo root with the `ANON_KEY` and `SECRET_KEY` values from that output:
 
-## Deploy on Vercel
+```
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+SUPABASE_SECRET_KEY=<SECRET_KEY>
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The server uses `SUPABASE_SECRET_KEY` to record check-ins. It bypasses all database access rules, so never commit it or give it a `NEXT_PUBLIC_` name.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **Before running the app, check that the URL is `127.0.0.1` or `localhost`.** A `supabase.co` URL means you are working on production data.
+
+**4. Run the app**
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:3000/attendance/e/streak-test
+
+## Testing check-ins
+
+Every test account uses the password `password123`. Sign in with the **Local dev sign-in** form on an event page. Google sign-in is not set up locally.
+
+| Account | History | Checking in to `streak-test` gives |
+| --- | --- | --- |
+| `a@test.dev` | Attended every past event | 100 points + 100 bonus (streak of 8, 2x) |
+| `b@test.dev` | Missed `streak-past-3` | 100 points + 40 bonus (streak of 3, 1.4x) |
+| `c@test.dev` | Attended nothing | 100 points, no bonus |
+
+The app has no sign-out button, so use a separate private window for each account.
+
+Things to check:
+
+- **Check in:** open `/attendance/e/streak-test`, sign in and click **Check in**.
+- **It persists:** reload. The result should still show.
+- **Ended event:** as `c@test.dev`, check in at `/attendance/e/streak-past-1`. You should see "This event has ended."
+- **Totals:** after signing in, open `/attendance/dashboard`.
+
+`streak-test` stays open for 2 hours after the data is loaded. To reopen it and clear your check-ins:
+
+```bash
+supabase db reset
+```
+
+This erases your local database and rebuilds it from the migrations and seed.
+
+### Browser tests
+
+With `pnpm dev` running on port 3000 and `.env.local` set up as above:
+
+```bash
+pnpm exec playwright install chromium   # first time only
+pnpm test:e2e
+```
+
+This **resets your local database** and leaves test events and users in it. It refuses to run against a non-local Supabase URL. CI does not run it.
+
+## Browsing and editing local data
+
+Supabase Studio runs at http://127.0.0.1:54323. To make a test account an admin, run this in its SQL editor:
+
+```sql
+update public.profiles set is_admin = true where email = 'a@test.dev';
+```
+
+## Changing the database
+
+Never edit tables by hand in production, and don't edit a migration that others have already run.
+
+```bash
+supabase migration new describe_your_change   # creates an empty .sql file
+# write your SQL in that file
+supabase db reset                             # apply it locally and test
+```
+
+Commit the migration with the code that needs it. Add `enable row level security` and policies for any new table. Applying a migration to production is a separate step: ask the dev lead, and don't run `supabase db push` yourself.
+
+Check-ins are recorded only by the server route `src/app/api/checkin`; the browser can't insert them.
+
+Only `@ucsd.edu` accounts can check in. The allowed domains are in the `allowed_email_domains` table; the local seed adds `test.dev`.
+
+The first migration was rebuilt from production's structure on 2026-12-23. It does not include auth provider settings, edge functions, secrets or storage file limits.
+
+## Checks before a pull request
+
+```bash
+pnpm exec tsc --noEmit
+pnpm test
+pnpm lint
+```
+
+`pnpm lint` currently reports one existing error in `src/app/privacy/page.tsx` and some image warnings. Don't add new ones.
+
+CI runs these on every pull request, then rebuilds a database from the migrations and seed and runs the database tests. To run those locally:
+
+```bash
+supabase test db
+```
+
+The tests are in `supabase/tests/database/`. Add one when you add or change a policy.
+
+## Stopping and troubleshooting
+
+```bash
+supabase stop     # stop the containers; local data is kept
+```
+
+- **`Cannot connect to the Docker daemon`:** start Docker Desktop, then retry.
+- **Port already in use:** another Supabase project is probably running. Run `supabase stop` in that project.
+- **No "Local dev sign-in" form:** check `.env.local`, then restart `pnpm dev`.
+- **"This event has ended" on `streak-test`:** run `supabase db reset`.

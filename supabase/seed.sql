@@ -1,8 +1,8 @@
 -- Local development seed. Fake data only.
 
-alter table events add column if not exists counts_toward_streak boolean not null default false;
-alter table checkins add column if not exists bonus_points integer not null default 0;
-alter table checkins add column if not exists streak_count integer not null default 0;
+-- Lets the @test.dev accounts check in. Local only: db push does not apply the seed by default.
+
+insert into public.allowed_email_domains (domain) values ('test.dev');
 
 -- Users (password: password123)
 

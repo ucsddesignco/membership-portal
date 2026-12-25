@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useEffect, useState } from 'react';
 import ThanksForAttending from './ThanksForAttending';
 import DevPasswordLogin, { isLocalSupabaseDev } from './DevPasswordLogin';
-import { bonusFor, computeStreak, multiplierFor } from '@/lib/streak';
+import { multiplierFor } from '@/lib/streak';
 
 export default function CheckinButton({
   eventId,
@@ -74,90 +74,35 @@ export default function CheckinButton({
     if (!user) return;
     setStatus('loading');
 
-    const { data: event } = await supabase
-      .from('events')
-      .select('*, counts_toward_streak')
-      .eq('id', eventId)
-      .single();
+    // The server decides whether the check-in counts and what it is worth
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const response = await fetch('/api/checkin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session?.access_token ?? ''}`,
+        },
+        body: JSON.stringify({ eventId }),
+      });
+      const result = await response.json();
 
-    if (!event) {
-      setStatus('error');
-      setErrorMsg('Event no longer exists.');
-      return;
-    }
-
-    const now = new Date();
-    if (event.active_start && now < new Date(event.active_start)) {
-      setStatus('error');
-      setErrorMsg('This event has not started yet.');
-      return;
-    }
-    if (event.active_end && now > new Date(event.active_end)) {
-      setStatus('error');
-      setErrorMsg('This event has ended.');
-      return;
-    }
-
-    let streak = 0;
-    let bonus = 0;
-    if (event.counts_toward_streak) {
-      let streakEventsQuery = supabase
-        .from('events')
-        .select('id, active_start, active_end, counts_toward_streak')
-        .eq('counts_toward_streak', true);
-      if (event.active_start) {
-        streakEventsQuery = streakEventsQuery.lt(
-          'active_start',
-          event.active_start,
-        );
-      }
-
-      const [
-        { data: streakEvents, error: streakEventsError },
-        { data: userCheckins, error: userCheckinsError },
-      ] = await Promise.all([
-        streakEventsQuery,
-        supabase.from('checkins').select('event_id').eq('user_id', user.id),
-      ]);
-
-      const fetchError = streakEventsError ?? userCheckinsError;
-      if (fetchError) {
+      if (!response.ok) {
         setStatus('error');
-        setErrorMsg(fetchError.message);
+        setErrorMsg(result.error);
         return;
       }
 
-      streak = computeStreak(
-        event,
-        streakEvents ?? [],
-        (userCheckins ?? []).map((c) => c.event_id),
-        now,
-      );
-      bonus = bonusFor(event.points, streak);
-    }
-
-    const { error } = await supabase.from('checkins').insert({
-      user_id: user.id,
-      event_id: eventId,
-      points_awarded: event.points,
-      bonus_points: bonus,
-      streak_count: streak,
-    });
-
-    if (error) {
+      setAwardedPoints(result.points);
+      setBonusPoints(result.bonus);
+      setStreakCount(result.streak);
+      setStatus('done');
+    } catch {
       setStatus('error');
-      setErrorMsg(
-        error.code === '23505'
-          ? "You've already checked into this event."
-          : error.message,
-      );
-      return;
+      setErrorMsg('Could not reach the server. Please try again.');
     }
-
-    setAwardedPoints(event.points);
-    setBonusPoints(bonus);
-    setStreakCount(streak);
-    setStatus('done');
   }
 
   if (checkingAuth)
