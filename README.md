@@ -84,6 +84,17 @@ supabase db reset
 
 This erases your local database and rebuilds it from the migrations and seed.
 
+### Browser tests
+
+With `pnpm dev` running on port 3000 and `.env.local` set up as above:
+
+```bash
+pnpm exec playwright install chromium   # first time only
+pnpm test:e2e
+```
+
+This **resets your local database** and leaves test events and users in it. It refuses to run against a non-local Supabase URL. CI does not run it.
+
 ## Browsing and editing local data
 
 Supabase Studio runs at http://127.0.0.1:54323. To make a test account an admin, run this in its SQL editor:
