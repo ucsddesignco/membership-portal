@@ -25,6 +25,8 @@ function storeFor(db: NonNullable<ReturnType<typeof adminClient>>): CheckinStore
         .select('id, points, active_start, active_end, counts_toward_streak')
         .eq('id', eventId)
         .maybeSingle();
+      // 22P02: the id is not a UUID, so no such event exists
+      if (error?.code === '22P02') return null;
       if (error) throw error;
       return data;
     },
