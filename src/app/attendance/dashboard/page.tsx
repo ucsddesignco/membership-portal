@@ -1,11 +1,13 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import Footer from '../Footer'
 import { isLocalSupabaseDev } from '../e/[slug]/DevPasswordLogin'
 
 export default function DashboardPage() {
+  const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [totalPoints, setTotalPoints] = useState<number | null>(null)
   const [eventsAttended, setEventsAttended] = useState(0)
@@ -17,14 +19,14 @@ export default function DashboardPage() {
       const { data: { user } } = await supabase.auth.getUser()
 
       if (!user) {
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
       // Seeded local users use @test.dev emails
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
         await supabase.auth.signOut()
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
@@ -54,7 +56,7 @@ export default function DashboardPage() {
     }
 
     init()
-  }, [])
+  }, [router])
 
   // Same ease-out count-up as ThanksForAttending
   useEffect(() => {
