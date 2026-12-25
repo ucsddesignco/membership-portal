@@ -1,0 +1,5 @@
+# Add a feedback table
+Status: proposed
+Context: members give feedback on events they attended, earn points for it, and the board needs the answers without names attached.
+Decision: add a `feedback` table with one row per member per event, worth 20 points. Row-level security lets members insert feedback only for events they checked in to and read only their own; admins (`profiles.is_admin`) can read all of it. There are no update or delete policies. The app writes to the table directly from the browser. Two views, `feedback_export` and `feedback_summary`, serve exports from the Supabase dashboard and are revoked from app users.
+Consequences: submitted feedback can't be edited in the app. Exports leave out names, but each row still stores `user_id`, so it isn't anonymous to anyone who can read the table. The table is defined only in `supabase/seed.sql` (local), so it has to be applied to production separately. If `2026-12-25-add-server-backend.md` is accepted, revisit the direct browser write.
