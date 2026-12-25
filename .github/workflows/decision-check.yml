@@ -1,0 +1,23 @@
+name: decision-check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  check:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-decision') }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          files=$(gh pr diff "$PR" --repo "$REPO" --name-only)
+          watched='^(supabase/(migrations/|config\.toml)|package\.json|pnpm-workspace\.yaml|next\.config\.ts|src/app/(api|auth)/|src/lib/supabase)'
+          if echo "$files" | grep -qE "$watched" && ! echo "$files" | grep -qE '^docs/decisions/[0-9]{4}-'; then
+            echo "Add a file in docs/decisions/, or label the PR no-decision"
+            exit 1
+          fi
