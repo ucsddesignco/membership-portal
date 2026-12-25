@@ -1,16 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
 import { checkIn, type CheckinStore } from '@/lib/checkin';
-
-// The secret key bypasses row-level security. Take the user only from the verified token,
-// and never give this variable a NEXT_PUBLIC_ name.
-function adminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+import { adminClient, bearerToken } from '@/lib/supabaseAdmin';
 
 function storeFor(db: NonNullable<ReturnType<typeof adminClient>>): CheckinStore {
   return {
@@ -65,7 +54,7 @@ export async function POST(request: Request) {
     return fail(500, 'Check-in is not set up. Please tell an organizer.');
   }
 
-  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+  const token = bearerToken(request);
   if (!token) return fail(401, 'Please sign in again.');
 
   const body = await request.json().catch(() => null);

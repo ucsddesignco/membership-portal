@@ -1,0 +1,181 @@
+// Rules for the admin page. Database access is passed in so they can be tested.
+
+export type AdminStore = {
+  // null when the token is not valid
+  userIdFor(token: string): Promise<string | null>;
+  isAdmin(userId: string): Promise<boolean>;
+};
+
+export type AdminCheck =
+  | { ok: true }
+  | { ok: false; status: number; error: string };
+
+export async function authorizeAdmin(
+  store: AdminStore,
+  token: string | undefined,
+): Promise<AdminCheck> {
+  const userId = token ? await store.userIdFor(token) : null;
+  if (!userId) return { ok: false, status: 401, error: 'Please sign in again.' };
+  if (!(await store.isAdmin(userId))) {
+    return { ok: false, status: 403, error: 'Admins only.' };
+  }
+  return { ok: true };
+}
+
+export type ProfileRow = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  is_admin: boolean;
+  created_at: string;
+};
+
+export type AttendanceRow = {
+  user_id: string;
+  event_id: string;
+  points_awarded: number;
+  bonus_points: number;
+  checked_in_at: string;
+};
+
+export type EventRow = {
+  id: string;
+  slug: string;
+  name: string;
+  points: number;
+  active_start: string | null;
+  active_end: string | null;
+  counts_toward_streak: boolean;
+};
+
+export type Member = {
+  id: string;
+  name: string;
+  email: string;
+  isAdmin: boolean;
+  joined: string;
+  events: number;
+  points: number;
+};
+
+export type AdminData = {
+  members: Member[];
+  events: (EventRow & { attendees: number })[];
+  activeMembers: number;
+  upcomingEvents: number;
+};
+
+const ACTIVE_DAYS = 30;
+
+export function summarize(
+  profiles: ProfileRow[],
+  checkins: AttendanceRow[],
+  events: EventRow[],
+  now: Date,
+): AdminData {
+  const totals = new Map<string, { events: number; points: number }>();
+  const attendees = new Map<string, number>();
+  const active = new Set<string>();
+  const activeSince = now.getTime() - ACTIVE_DAYS * 24 * 60 * 60 * 1000;
+
+  for (const c of checkins) {
+    const total = totals.get(c.user_id) ?? { events: 0, points: 0 };
+    total.events += 1;
+    total.points += c.points_awarded + c.bonus_points;
+    totals.set(c.user_id, total);
+    attendees.set(c.event_id, (attendees.get(c.event_id) ?? 0) + 1);
+    if (Date.parse(c.checked_in_at) >= activeSince) active.add(c.user_id);
+  }
+
+  return {
+    members: profiles
+      .map((p) => ({
+        id: p.id,
+        name: p.full_name || p.email,
+        email: p.email,
+        isAdmin: p.is_admin,
+        joined: p.created_at,
+        events: totals.get(p.id)?.events ?? 0,
+        points: totals.get(p.id)?.points ?? 0,
+      }))
+      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)),
+    // Newest first; events without a start time go last
+    events: events
+      .map((e) => ({ ...e, attendees: attendees.get(e.id) ?? 0 }))
+      .sort((a, b) => Date.parse(b.active_start ?? '1970-01-01') - Date.parse(a.active_start ?? '1970-01-01')),
+    activeMembers: active.size,
+    upcomingEvents: events.filter(
+      (e) => e.active_end !== null && Date.parse(e.active_end) > now.getTime(),
+    ).length,
+  };
+}
+
+// The database returns at most 1000 rows per request, so read page by page
+export async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  size = 1000,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + size - 1);
+    if (error) throw error;
+    if (!data?.length) return rows;
+    rows.push(...data);
+  }
+}
+
+export type EventForm = {
+  name: string;
+  slug: string;
+  points: string;
+  start: string; // datetime-local value, in the browser's time zone
+  end: string;
+  countsTowardStreak: boolean;
+};
+
+export type EventValues = Omit<EventRow, 'id'>;
+
+export function parseEventForm(
+  form: EventForm,
+): { ok: true; values: EventValues } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  const name = form.name.trim();
+  const slug = form.slug.trim();
+  const points = Number(form.points);
+  const start = new Date(form.start);
+  const end = new Date(form.end);
+
+  if (!name) return fail('Enter an event name.');
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+    return fail('The link name can use lowercase letters, numbers and dashes.');
+  }
+  if (!form.points.trim() || !Number.isInteger(points) || points < 0) {
+    return fail('Points must be a whole number, 0 or more.');
+  }
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return fail('Enter a start and end time.');
+  }
+  if (end.getTime() - start.getTime() < 30 * 60 * 1000) {
+    return fail('The event must end at least 30 minutes after it starts.');
+  }
+
+  return {
+    ok: true,
+    values: {
+      name,
+      slug,
+      points,
+      active_start: start.toISOString(),
+      active_end: end.toISOString(),
+      counts_toward_streak: form.countsTowardStreak,
+    },
+  };
+}
+
+// ISO time to the value a datetime-local input expects
+export function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
