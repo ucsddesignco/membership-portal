@@ -1,12 +1,10 @@
 -- Database rules the app relies on. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
-  ('10000000-0000-0000-0000-000000000001', 'member@ucsd.edu'),
-  ('10000000-0000-0000-0000-000000000002', 'outsider@example.com'),
-  ('10000000-0000-0000-0000-000000000003', 'spoof@ucsd.edu.example.com');
+  ('10000000-0000-0000-0000-000000000001', 'member@ucsd.edu');
 
 insert into public.events (id, slug, name, points) values
   ('20000000-0000-0000-0000-000000000001', 'rules-test', 'Rules Test', 100);
@@ -45,40 +43,33 @@ select throws_ok(
 select throws_ok(
   $$update public.profiles set gbms_attended = 99 where id = auth.uid()$$,
   '42501', null, 'cannot edit attendance');
-select lives_ok(
+select throws_ok(
   $$insert into public.checkins (user_id, event_id, points_awarded)
     values (auth.uid(), '20000000-0000-0000-0000-000000000001', 100)$$,
-  'UCSD account can check in');
-select results_eq(
-  $$select gbms_attended from public.profiles where id = auth.uid()$$,
-  array[1], 'check-in still counts attendance');
+  '42501', null, 'UCSD member cannot insert a check-in directly');
 select throws_ok(
   $$insert into public.allowed_email_domains (domain) values ('example.com')$$,
   '42501', null, 'cannot add an allowed domain');
 
--- Non-UCSD account
-select pg_temp.sign_in('10000000-0000-0000-0000-000000000002', 'outsider@example.com');
-insert into public.profiles (id, email) values (auth.uid(), 'outsider@example.com');
-
+-- Signed out
+set local role anon;
 select throws_ok(
   $$insert into public.checkins (user_id, event_id, points_awarded)
-    values (auth.uid(), '20000000-0000-0000-0000-000000000001', 100)$$,
-  '42501', null, 'non-UCSD account cannot check in');
+    values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 100)$$,
+  '42501', null, 'signed-out user cannot insert a check-in');
+
+-- The server route writes with the secret key
+set local role service_role;
 select lives_ok(
-  $$update public.profiles set email = 'fake@ucsd.edu' where id = auth.uid()$$,
-  'profile email is editable');
-select throws_ok(
   $$insert into public.checkins (user_id, event_id, points_awarded)
-    values (auth.uid(), '20000000-0000-0000-0000-000000000001', 100)$$,
-  '42501', null, 'editing profile email does not unlock check-in');
-
--- Lookalike domain
-select pg_temp.sign_in('10000000-0000-0000-0000-000000000003', 'spoof@ucsd.edu.example.com');
-insert into public.profiles (id, email) values (auth.uid(), 'spoof@ucsd.edu.example.com');
-select throws_ok(
-  $$insert into public.checkins (user_id, event_id, points_awarded)
-    values (auth.uid(), '20000000-0000-0000-0000-000000000001', 100)$$,
-  '42501', null, 'lookalike domain cannot check in');
+    values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 100)$$,
+  'server can record a check-in');
+select results_eq(
+  $$select gbms_attended from public.profiles where id = '10000000-0000-0000-0000-000000000001'$$,
+  array[1], 'check-in still counts attendance');
+select ok(public.is_allowed_email('member@ucsd.edu'), 'UCSD domain is allowed');
+select ok(not public.is_allowed_email('outsider@example.com'), 'other domains are not allowed');
+select ok(not public.is_allowed_email('spoof@ucsd.edu.example.com'), 'lookalike domain is not allowed');
 
 reset role;
 select ok(

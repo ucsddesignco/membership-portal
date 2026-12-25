@@ -2,12 +2,6 @@
 
 Found while rebuilding the schema from production on 2026-12-23. **None of these are done.** Each change needs team approval.
 
-## 2. Points can be faked
-
-The browser chooses `points_awarded`, `bonus_points` and `streak_count`, and nothing checks the event's time window. A user can insert any value.
-
-Fix: a `check_in(event_id)` database function that computes all three server-side and enforces the time window, then remove direct insert on `checkins`. Port the rules and test cases from `src/lib/streak.ts` and `streak.test.ts`. Needs an app change in `CheckinButton.tsx`. A `security definer` function skips row-level security, so `check_in` must also call `is_allowed_email` on the token's email.
-
 ## 4. Admin tooling
 
 `src/app/attendance/admin/page.tsx` is empty. Events have no delete policy.

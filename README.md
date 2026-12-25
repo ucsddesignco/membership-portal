@@ -37,12 +37,15 @@ The first run downloads the Docker images and takes a few minutes. It builds the
 supabase status -o env
 ```
 
-Create a file named `.env.local` in the repo root with the `ANON_KEY` value from that output:
+Create a file named `.env.local` in the repo root with the `ANON_KEY` and `SECRET_KEY` values from that output:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<ANON_KEY>
+SUPABASE_SECRET_KEY=<SECRET_KEY>
 ```
+
+The server uses `SUPABASE_SECRET_KEY` to record check-ins. It bypasses all database access rules, so never commit it or give it a `NEXT_PUBLIC_` name.
 
 > **Before running the app, check that the URL is `127.0.0.1` or `localhost`.** A `supabase.co` URL means you are working on production data.
 
@@ -100,6 +103,8 @@ supabase db reset                             # apply it locally and test
 ```
 
 Commit the migration with the code that needs it. Add `enable row level security` and policies for any new table. Applying a migration to production is a separate step: ask the dev lead, and don't run `supabase db push` yourself.
+
+Check-ins are recorded only by the server route `src/app/api/checkin`; the browser can't insert them.
 
 Only `@ucsd.edu` accounts can check in. The allowed domains are in the `allowed_email_domains` table; the local seed adds `test.dev`.
 
