@@ -89,57 +89,61 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
     )
   }
 
-  // Spacing is from the 852px Figma frame. Shorter screens give up the space above the
-  // greeting first, keeping enough for the cursor that sits over it.
+  // The greeting lines up with the top of the Events list. The totals are centred in the space
+  // above the footer, but sit no more than 108px below the greeting. The 584px minimum keeps the
+  // footer below the lower cursor. Other spacing is from the 852px Figma frame.
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[390px] flex-col items-center pt-[clamp(48px,calc(100dvh-661px),191px)] pb-[80px] font-nb">
-      <section className="mb-10 w-[266px] flex-1">
-        <div className="flex flex-col gap-[49px] text-center">
-          <div className="relative">
-            {/* Top-right cursor, above the greeting */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/cursor.svg"
-              alt=""
-              aria-hidden="true"
-              width={36.565}
-              height={36.3996}
-              className="pointer-events-none absolute -top-[44px] left-[229px]"
-            />
-            <h1 className="font-plak text-[32px] font-bold leading-[1.2]">
-              Hello {fullName}!
-            </h1>
+    <div className="relative mx-auto flex min-h-[max(100%,584px)] w-full max-w-[390px] flex-col items-center pb-[80px] font-nb">
+      {/* Decorative cursors at fixed Figma spots: a set distance from the top of the page and from
+          its centre line, so screen size and name length don't move them */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/cursor.svg"
+        alt=""
+        aria-hidden="true"
+        width={36.565}
+        height={36.3996}
+        className="pointer-events-none absolute top-[147px] left-[calc(50%+96px)]"
+      />
+      {/* Figma's rotated variant is this one mirrored */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/cursor.svg"
+        alt=""
+        aria-hidden="true"
+        width={36.565}
+        height={36.3996}
+        className="pointer-events-none absolute top-[419px] left-[calc(50%-146px)] -scale-x-100"
+      />
+
+      {/* Puts the tops of the capitals on the Events list's top border, 32px down. This font draws
+          them 5.6px below the top of the line. */}
+      <h1 className="mt-[26.4px] w-[266px] text-center font-plak text-[32px] font-bold leading-[1.2]">
+        Hello {fullName}!
+      </h1>
+
+      {/* Equal spacers centre the totals. Once the top one hits its cap, the bottom one takes the rest. */}
+      <div className="max-h-[108px] min-h-4 flex-1" />
+
+      <section className="flex w-[266px] flex-col gap-[72px] text-center">
+        <div className="flex flex-col">
+          <p className="text-[16px] leading-none">You have:</p>
+          <div className="flex flex-col gap-[9px]">
+            <p className="font-plak text-[65px] font-bold leading-[1.2]">{displayedPoints}</p>
+            <p className="text-[16px] leading-none">points total</p>
           </div>
+        </div>
 
-          <div className="flex flex-col gap-[72px]">
-            <div className="flex flex-col">
-              <p className="text-[16px] leading-none">You have:</p>
-              <div className="flex flex-col gap-[9px]">
-                <p className="font-plak text-[65px] font-bold leading-[1.2]">{displayedPoints}</p>
-                <p className="text-[16px] leading-none">points total</p>
-              </div>
-            </div>
-
-            <div className="relative flex flex-col">
-              {/* Left cursor, in the 72px gap above this block. Figma's rotated variant is this one mirrored. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/cursor.svg"
-                alt=""
-                aria-hidden="true"
-                width={36.565}
-                height={36.3996}
-                className="pointer-events-none absolute -left-[13px] -top-[50px] -scale-x-100"
-              />
-              <p className="text-[16px] leading-none">You&apos;ve attended:</p>
-              <div className="flex flex-col gap-[9px]">
-                <p className="font-plak text-[65px] font-bold leading-[1.2]">{eventsAttended}</p>
-                <p className="text-[16px] leading-none">events total</p>
-              </div>
-            </div>
+        <div className="flex flex-col">
+          <p className="text-[16px] leading-none">You&apos;ve attended:</p>
+          <div className="flex flex-col gap-[9px]">
+            <p className="font-plak text-[65px] font-bold leading-[1.2]">{eventsAttended}</p>
+            <p className="text-[16px] leading-none">events total</p>
           </div>
         </div>
       </section>
+
+      <div className="min-h-4 flex-1" />
 
       <Footer>Exchange points for merchandise in the future!</Footer>
     </div>
