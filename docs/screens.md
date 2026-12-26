@@ -46,6 +46,7 @@ flowchart TD
   events -.->|"signed out or not ucsd.edu (#14)"| signin
   events -.->|"Feedback button (#14)"| feedback
   feedback -.->|"Back (#14)"| events
+  feedback -->|submitted| dashboard
   feedback -.->|"submitted, not attended or already sent (#14)"| events
   feedback -.->|"signed out or not ucsd.edu (#14)"| signin
   feedback -.->|"logo (#14)"| dashboard
@@ -66,8 +67,8 @@ flowchart TD
 | Sign-in | page | `/attendance/login` | `attendance/login/page.tsx` | Anyone | Google button; also a password form in local development (with its own signing-in and error states) | live |
 | Check-in | page | `/attendance/e/[slug]` | `attendance/e/[slug]/page.tsx`, `CheckinButton.tsx` | Anyone with the event link | Event not found; loading; signed out; ready; checking in; error (not started, ended, already checked in, other) | live |
 | Check-in success | takeover | same as Check-in | `attendance/e/[slug]/ThanksForAttending.tsx` | Signed-in member who has checked in to this event | Streak count (only with a bonus); points counting up; streak bonus (only with a bonus); done, with Go to Dashboard | live |
-| Dashboard | page; panel in `#14` | `/attendance/dashboard` | `attendance/dashboard/page.tsx`; in `#14`, `attendance/dashboard/DashboardPanel.tsx` | Signed-in `@ucsd.edu` member (any signed-in user in local development) | Loading; points and events attended; load error (`#14`) | live |
-| Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time), and if attended shows Feedback or Sent; +20pts animation after sending | #14 |
+| Dashboard | page; panel in `#14` | `/attendance/dashboard` | `attendance/dashboard/page.tsx`; in `#14`, `attendance/dashboard/DashboardPanel.tsx` | Signed-in `@ucsd.edu` member (any signed-in user in local development) | Loading; points and events attended; load error (`#14`); after sending feedback, a +20pts that flies into the total and the points counting up from the old total | live |
+| Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time), and if attended shows Feedback or Sent | #14 |
 | Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; form (submit disabled until the required answers are filled); sending; send error | #14 |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | #14 |
 | Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |

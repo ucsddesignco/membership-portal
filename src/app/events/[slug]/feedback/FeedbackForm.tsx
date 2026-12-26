@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
+import { FEEDBACK_POINTS, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
 import { isLocalSupabaseDev } from '../../../attendance/e/[slug]/DevPasswordLogin'
 import RatingInput from './RatingInput'
@@ -93,7 +94,8 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
     })
 
     if (!error) {
-      router.push(`/events?sent=${encodeURIComponent(event.slug)}`)
+      setPendingReward(FEEDBACK_POINTS)
+      router.replace('/attendance/dashboard')
     } else if (error.code === '23505') {
       // Already submitted, e.g. from another tab
       router.replace('/events')
