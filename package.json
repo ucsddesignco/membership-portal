@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:seed:streak": "docker exec -i supabase_db_membership-portal psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/seeds/streak.sql"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
@@ -23,6 +24,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.2.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
