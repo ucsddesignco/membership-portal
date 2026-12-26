@@ -1,8 +1,7 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
 import { isUpcoming } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
@@ -24,10 +23,7 @@ type EventItem = {
 export default function EventsPanel({ user, active }: PortalPanelProps) {
   return (
     <div className="mx-auto mt-8 w-full max-w-[329px] pb-10 font-nb">
-      {/* EventList reads ?sent=, which needs a Suspense boundary to prerender */}
-      <Suspense fallback={<p className="py-16 text-center text-xs">Loading...</p>}>
-        <EventList user={user} active={active} />
-      </Suspense>
+      <EventList user={user} active={active} />
     </div>
   )
 }
@@ -41,16 +37,6 @@ function EventList({ user, active }: PortalPanelProps) {
   const [failed, setFailed] = useState(false)
   // Only one row is expanded at a time
   const [openId, setOpenId] = useState<string | null>(null)
-  // Set by the feedback form on submit; plays the +20pts animation once on that row
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const [justSent, setJustSent] = useState(() => searchParams.get('sent'))
-
-  // Drop ?sent from the URL so a refresh doesn't replay the animation
-  useEffect(() => {
-    if (searchParams.has('sent')) router.replace('/events', { scroll: false })
-  }, [searchParams, router])
-
   useEffect(() => {
     if (!user) return
     const userId = user.id
@@ -128,8 +114,6 @@ function EventList({ user, active }: PortalPanelProps) {
           first={i === 0}
           open={openId === event.id}
           onToggle={() => setOpenId(openId === event.id ? null : event.id)}
-          justSent={justSent === event.slug}
-          onSentAnimationEnd={() => setJustSent(null)}
           showFlyer={seen}
         />
       ))}
@@ -142,16 +126,12 @@ function EventRow({
   first,
   open,
   onToggle,
-  justSent,
-  onSentAnimationEnd,
   showFlyer,
 }: {
   event: EventItem
   first: boolean
   open: boolean
   onToggle: () => void
-  justSent: boolean
-  onSentAnimationEnd: () => void
   showFlyer: boolean
 }) {
   const panelId = `event-panel-${event.id}`
@@ -166,7 +146,8 @@ function EventRow({
     <li
       className={`relative border ${first ? '' : '-mt-px'} ${event.attended ? 'z-10 border-white' : 'border-white/70'}`}
     >
-      <div className="flex h-[60px] items-center justify-between gap-3 px-4 py-3">
+      {/* 15px padding makes a one-line row 60px, and lets a wrapped title grow it by just the extra line */}
+      <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-[15px]">
         <button
           type="button"
           onClick={onToggle}
@@ -181,7 +162,9 @@ function EventRow({
 
           <span className="flex min-w-0 flex-col gap-[2px]">
             <span className="flex items-center gap-2">
-              <span className={`truncate text-[18px] leading-[18px] ${text}`}>{event.name}</span>
+              <span className={`${open ? 'min-w-0 break-words' : 'truncate'} text-[18px] leading-[18px] ${text}`}>
+                {event.name}
+              </span>
               {/* The icon points left; rotate to point down when closed, up when open */}
               <ChevronIcon
                 className={`block shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-90' : '-rotate-90'} ${event.attended ? '' : 'opacity-70'}`}
@@ -194,18 +177,9 @@ function EventRow({
         </button>
 
         {event.attended && event.feedbackSent && (
-          <span className="relative flex h-[30px] shrink-0 items-center gap-[5.5px] border border-white px-3 text-[13px] leading-[14px]">
+          <span className="flex h-[30px] shrink-0 items-center gap-[5.5px] border border-white px-3 text-[13px] leading-[14px]">
             Sent
             <CheckIcon className="block" />
-            {justSent && (
-              <span
-                aria-live="polite"
-                onAnimationEnd={onSentAnimationEnd}
-                className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 pb-1 text-[12px] leading-none whitespace-nowrap animate-float-fade motion-reduce:animate-fade-out"
-              >
-                +20pts
-              </span>
-            )}
           </span>
         )}
 
