@@ -23,6 +23,13 @@ jobs:
           if [ -n "$new" ] && ! echo "$files" | grep -qx 'docs/architecture.md'; then
             echo "::warning title=Check docs/architecture.md::New files added without updating it: $new"
           fi
+          # Screen files added, removed or renamed without a screen map update: warn, never fail
+          screens='^src/app/(.*/)?(page\.tsx|layout\.tsx|portalPages\.ts|PortalShell\.tsx|Header\.tsx)$'
+          moved=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | select(.status == "added" or .status == "removed" or .status == "renamed") | .filename, (.previous_filename // empty)')
+          moved=$(echo "$moved" | grep -E "$screens" | paste -sd ' ' -) || true
+          if [ -n "$moved" ] && ! echo "$files" | grep -qx 'docs/screens.md'; then
+            echo "::warning title=Check docs/screens.md::Screen files added or removed without updating it: $moved"
+          fi
           if [ "$NO_DECISION" != "true" ] && echo "$files" | grep -qE "$watched" && ! echo "$files" | grep -qE '^docs/decisions/[0-9]{4}-'; then
             echo "Add a file in docs/decisions/, or label the PR no-decision"
             exit 1
