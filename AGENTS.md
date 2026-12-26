@@ -8,5 +8,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - If your change alters auth, the database, permissions, dependencies or architecture, add `docs/decisions/YYYY-MM-DD-short-name.md` in the same PR with `Status: proposed`. Point out any conflict with an existing decision.
 - Ask the team and dev lead before acting on a major decision that isn't `accepted`.
 - If your change makes `docs/architecture.md` wrong, update it in the same PR.
+- Any change to a screen or navigation updates `docs/screens.md` in the same PR, using its names.
 - New tables need Row Level Security and policies.
 - This repo is public. Keep secrets, member data and unfixed security problems out of docs.
