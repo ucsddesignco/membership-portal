@@ -78,7 +78,7 @@ flowchart TD
 - **QR code to check-in:** QR code → Check-in (signed out) → Google sign-in → `/auth/callback?next=/attendance/e/[slug]` → Check-in (ready) → Check in → Check-in success. A member who is already signed in starts at ready. The QR codes are made outside this repo.
 - **Sign-in:** the same Google flow, with `next=/attendance/dashboard`. `/auth/callback` goes to the Dashboard when `next` is missing.
 - **Reloading Check-in** after checking in shows Check-in success again.
-- **Swiping (`#14`):** Dashboard and Events sit side by side in `(portal)/PortalShell.tsx`, in the order set by `(portal)/portalPages.ts`. Swiping updates the URL, and Back and Forward move between them.
+- **Swiping (`#14`):** Dashboard and Events sit side by side in `(portal)/PortalShell.tsx`, in the order set by `(portal)/portalPages.ts`. Swiping updates the URL, and Back and Forward move between them. While the screens are moving, dots at the bottom show which one you're on, then fade.
 - **Side menu (`#14`):** opened and closed with the menu button. It also closes with Escape, a tap outside, a horizontal swipe, or choosing a link. The link for the current section only closes the menu. On the Feedback form, Events counts as current, so use Back to reach Events.
 - **Logo (`#14`):** goes to the Dashboard from Dashboard, Events and Feedback form.
 

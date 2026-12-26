@@ -6,6 +6,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { isLocalSupabaseDev } from '../attendance/e/[slug]/DevPasswordLogin'
 import Header from '../Header'
+import PageIndicator from './PageIndicator'
 import { PORTAL_PAGES } from './portalPages'
 
 // A page counts as settled once it fills the track. Not quite 1, so fractional widths still reach it.
@@ -104,6 +105,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           </section>
         ))}
       </div>
+      <PageIndicator trackRef={trackRef} count={PORTAL_PAGES.length} />
       {children}
     </main>
   )
