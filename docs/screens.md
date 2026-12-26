@@ -45,7 +45,7 @@ flowchart TD
   events -->|Feedback button| feedback
   feedback -->|Back| events
   feedback -->|submitted| dashboard
-  feedback -->|"submitted, not attended or already sent"| events
+  feedback -->|"not attended or already sent"| events
   feedback -->|signed out or not ucsd.edu| signin
   feedback -->|logo| dashboard
   events -->|logo| dashboard
