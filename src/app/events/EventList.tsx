@@ -146,7 +146,8 @@ function EventRow({
     <li
       className={`relative border ${first ? '' : '-mt-px'} ${event.attended ? 'z-10 border-white' : 'border-white/70'}`}
     >
-      <div className="flex h-[60px] items-center justify-between gap-3 px-4 py-3">
+      {/* 15px padding makes a one-line row 60px, and lets a wrapped title grow it by just the extra line */}
+      <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-[15px]">
         <button
           type="button"
           onClick={onToggle}
@@ -161,7 +162,9 @@ function EventRow({
 
           <span className="flex min-w-0 flex-col gap-[2px]">
             <span className="flex items-center gap-2">
-              <span className={`truncate text-[18px] leading-[18px] ${text}`}>{event.name}</span>
+              <span className={`${open ? 'min-w-0 break-words' : 'truncate'} text-[18px] leading-[18px] ${text}`}>
+                {event.name}
+              </span>
               {/* The icon points left; rotate to point down when closed, up when open */}
               <ChevronIcon
                 className={`block shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-90' : '-rotate-90'} ${event.attended ? '' : 'opacity-70'}`}
