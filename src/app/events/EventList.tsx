@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { googleCalendarUrl } from '@/lib/calendar'
 import { isUpcoming } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
-import { CheckIcon, ChevronIcon } from '../icons'
+import { CalendarPlusIcon, CheckIcon, ChevronIcon } from '../icons'
 
 type EventItem = {
   id: string
@@ -13,6 +14,8 @@ type EventItem = {
   name: string
   thumbnail_url: string | null
   event_date: string // YYYY-MM-DD
+  active_start: string | null
+  active_end: string | null
   description: string | null
   attended: boolean
   upcoming: boolean // not attended, and in the future or still open for check-in
@@ -48,7 +51,7 @@ function EventList({ user, active }: PortalPanelProps) {
       const [eventRows, checkins, feedback] = await Promise.all([
         supabase
           .from('events')
-          .select('id, slug, name, thumbnail_url, event_date, active_end, description')
+          .select('id, slug, name, thumbnail_url, event_date, active_start, active_end, description')
           // An event with no date can't be placed in the list
           .not('event_date', 'is', null)
           .order('event_date', { ascending: false }),
@@ -73,12 +76,12 @@ function EventList({ user, active }: PortalPanelProps) {
 
       const now = new Date()
       setEvents(
-        eventRows.data.map(({ active_end, ...event }) => {
+        eventRows.data.map((event) => {
           const attended = earnedByEvent.has(event.id)
           return {
             ...event,
             attended,
-            upcoming: !attended && isUpcoming({ event_date: event.event_date, active_end }, today, now),
+            upcoming: !attended && isUpcoming(event, today, now),
             earned: earnedByEvent.get(event.id) ?? 0,
             feedbackSent: sentEvents.has(event.id),
           }
@@ -190,6 +193,19 @@ function EventRow({
           >
             Feedback
           </Link>
+        )}
+
+        {event.upcoming && (
+          <a
+            href={googleCalendarUrl(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Add ${event.name} to Google Calendar`}
+            title="Add to Google Calendar"
+            className="flex size-[30px] shrink-0 items-center justify-center border border-white/70 hover:bg-white hover:text-black"
+          >
+            <CalendarPlusIcon className="block" />
+          </a>
         )}
       </div>
 
