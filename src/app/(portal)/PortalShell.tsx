@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { isLocalSupabaseDev } from '../attendance/e/[slug]/DevPasswordLogin'
@@ -13,6 +13,7 @@ const SETTLED_RATIO = 0.99
 
 export default function PortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   // The page the track is on or heading to. Tells a swipe's URL change apart from a link's or Back's.
@@ -66,14 +67,14 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       const { data: { user } } = await supabase.auth.getUser()
 
       if (!user) {
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
       // Seeded local users use @test.dev emails
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
         await supabase.auth.signOut()
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
@@ -81,7 +82,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
     }
 
     init()
-  }, [])
+  }, [router])
 
   return (
     <main className="flex h-dvh flex-col bg-black text-white">

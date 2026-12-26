@@ -13,7 +13,6 @@ export default async function EventPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const isMock = slug == 'demo'
 
   const { data: event, error } = await supabase
     .from('events')
@@ -32,6 +31,7 @@ export default async function EventPage({
         <div className="flex flex-col">
           {/* Image with both arrows anchored to it */}
           <div className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={event.thumbnail_url || '/GraphicHolder.png'}
               alt={event.name}
@@ -39,6 +39,7 @@ export default async function EventPage({
             />
 
             {/* Arrow on the bottom-right corner of the graphic */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/arrow2.svg"
               alt=""
@@ -47,6 +48,7 @@ export default async function EventPage({
             />
 
             {/* Arrow just below the graphic, on the left */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/arrow1.svg"
               alt=""

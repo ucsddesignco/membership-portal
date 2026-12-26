@@ -24,7 +24,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section>
-            <h2 className="text-base font-bold text-white">Where it's stored</h2>
+            <h2 className="text-base font-bold text-white">Where it&apos;s stored</h2>
             <p className="mt-2">
               Your data is stored securely using Supabase, a hosted database provider. We
               do not sell or share your information with third parties, and it is not

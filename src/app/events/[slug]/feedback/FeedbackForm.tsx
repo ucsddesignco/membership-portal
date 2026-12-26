@@ -36,14 +36,14 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       const { data: { user } } = await supabase.auth.getUser()
 
       if (!user) {
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
       // Seeded local users use @test.dev emails
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
         await supabase.auth.signOut()
-        window.location.href = '/attendance/login'
+        router.push('/attendance/login')
         return
       }
 
