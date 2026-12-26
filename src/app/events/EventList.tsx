@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { isUpcoming } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
 import { CheckIcon, ChevronIcon } from '../icons'
@@ -15,7 +16,7 @@ type EventItem = {
   event_date: string // YYYY-MM-DD
   description: string | null
   attended: boolean
-  upcoming: boolean // not attended, and check-in hasn't closed yet
+  upcoming: boolean // not attended, and in the future or still open for check-in
   earned: number
   feedbackSent: boolean
 }
@@ -37,6 +38,7 @@ function EventList({ user, active }: PortalPanelProps) {
   const [seen, setSeen] = useState(active)
   if (active && !seen) setSeen(true)
   const [events, setEvents] = useState<EventItem[] | null>(null)
+  const [failed, setFailed] = useState(false)
   // Only one row is expanded at a time
   const [openId, setOpenId] = useState<string | null>(null)
   // Set by the feedback form on submit; plays the +20pts animation once on that row
@@ -57,11 +59,12 @@ function EventList({ user, active }: PortalPanelProps) {
       // YYYY-MM-DD in San Diego time, comparable with event_date
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
 
-      const [{ data: eventRows }, { data: checkins }, { data: feedback }] = await Promise.all([
+      const [eventRows, checkins, feedback] = await Promise.all([
         supabase
           .from('events')
           .select('id, slug, name, thumbnail_url, event_date, active_end, description')
-          .lte('event_date', today)
+          // An event with no date can't be placed in the list
+          .not('event_date', 'is', null)
           .order('event_date', { ascending: false }),
         supabase
           .from('checkins')
@@ -70,33 +73,50 @@ function EventList({ user, active }: PortalPanelProps) {
         supabase.from('feedback').select('event_id').eq('user_id', userId),
       ])
 
+      if (eventRows.error || checkins.error || feedback.error) {
+        setFailed(true)
+        return
+      }
+
       // Same total as the dashboard: base points plus any streak bonus
       const earnedByEvent = new Map(
-        checkins?.map((row) => [row.event_id, row.points_awarded + row.bonus_points]),
+        checkins.data.map((row) => [row.event_id, row.points_awarded + row.bonus_points]),
       )
 
-      const sentEvents = new Set(feedback?.map((row) => row.event_id))
+      const sentEvents = new Set(feedback.data.map((row) => row.event_id))
 
-      const now = Date.now()
+      const now = new Date()
       setEvents(
-        eventRows?.map(({ active_end, ...event }) => {
+        eventRows.data.map(({ active_end, ...event }) => {
           const attended = earnedByEvent.has(event.id)
           return {
             ...event,
             attended,
-            upcoming: !attended && !!active_end && new Date(active_end).getTime() > now,
+            upcoming: !attended && isUpcoming({ event_date: event.event_date, active_end }, today, now),
             earned: earnedByEvent.get(event.id) ?? 0,
             feedbackSent: sentEvents.has(event.id),
           }
-        }) ?? [],
+        }),
       )
     }
 
     init()
   }, [user])
 
+  if (failed) {
+    return (
+      <p role="alert" className="py-16 text-center text-xs">
+        Couldn&apos;t load events. Please refresh to try again.
+      </p>
+    )
+  }
+
   if (!events) {
     return <p className="py-16 text-center text-xs">Loading...</p>
+  }
+
+  if (events.length === 0) {
+    return <p className="py-16 text-center text-xs">No events yet.</p>
   }
 
   return (

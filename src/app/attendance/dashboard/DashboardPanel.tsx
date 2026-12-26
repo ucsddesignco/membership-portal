@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { totalPoints as sumPoints } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../../(portal)/portalPages'
 import Footer from '../Footer'
@@ -10,6 +11,7 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
   const [totalPoints, setTotalPoints] = useState<number | null>(null)
   const [eventsAttended, setEventsAttended] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [displayedPoints, setDisplayedPoints] = useState(0)
   // The count-up waits for the first time this page is on screen, and plays once per load
   const [seen, setSeen] = useState(active)
@@ -33,7 +35,7 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
         full_name: signedInUser.user_metadata.full_name ?? signedInUser.email,
       })
 
-      const [{ data: checkins }, { data: feedback }] = await Promise.all([
+      const [checkins, feedback] = await Promise.all([
         supabase
           .from('checkins')
           .select('points_awarded, bonus_points')
@@ -41,12 +43,14 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
         supabase.from('feedback').select('points_awarded').eq('user_id', signedInUser.id),
       ])
 
-      // Attendance points, streak bonuses, and points for sending event feedback
-      const total =
-        (checkins?.reduce((sum, row) => sum + row.points_awarded + row.bonus_points, 0) ?? 0) +
-        (feedback?.reduce((sum, row) => sum + row.points_awarded, 0) ?? 0)
-      setTotalPoints(total)
-      setEventsAttended(checkins?.length ?? 0)
+      // A partial total would look real, so show none
+      if (checkins.error || feedback.error) {
+        setFailed(true)
+        return
+      }
+
+      setTotalPoints(sumPoints(checkins.data, feedback.data))
+      setEventsAttended(checkins.data.length)
       setLoading(false)
     }
 
@@ -68,6 +72,14 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [totalPoints, seen])
+
+  if (failed) {
+    return (
+      <div className="flex min-h-full items-center justify-center px-8 text-center">
+        <p role="alert" className="text-xs">Couldn&apos;t load your points. Please refresh to try again.</p>
+      </div>
+    )
+  }
 
   if (loading) {
     return (
