@@ -28,3 +28,11 @@ export function ChevronIcon({ className }: IconProps) {
     </svg>
   )
 }
+
+export function CalendarPlusIcon({ className }: IconProps) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" aria-hidden className={className}>
+      <path d="M2 3.5H14V14H2V3.5ZM2 6.5H14M5 1.5V5M11 1.5V5M8 8.25V12.25M6 10.25H10" stroke="currentColor" />
+    </svg>
+  )
+}

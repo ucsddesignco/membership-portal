@@ -1,4 +1,4 @@
--- Local development seed: test users plus copies of the real events.
+-- Local development seed: test users, copies of the real events and some upcoming test events.
 -- Streak-testing fixtures live in seeds/streak.sql and load on demand:
 --   supabase db reset && npm run db:seed:streak
 
@@ -66,6 +66,24 @@ insert into public.events (id, slug, name, points, thumbnail_url, event_date, ac
    '2026-10-28', '2026-10-29T01:30:00+00:00', '2026-10-29T03:00:00+00:00', true,
    'Day two of Camp DCo, our hands-on workshop series. Keep building on what you started on day one.');
 
+-- Test events that are always upcoming: dates count from the day the database is seeded, so
+-- reset to move them forward again. Times are San Diego time. No poster, so the placeholder shows.
+
+insert into public.events (slug, name, points, event_date, active_start, active_end, description)
+select
+  e.slug, e.name, 100, d.day,
+  (d.day + time '18:00') at time zone 'America/Los_Angeles',
+  (d.day + time '20:00') at time zone 'America/Los_Angeles',
+  e.description
+from (values
+  ('test-upcoming-gbm', 'Test: Winter GBM', 14, 'A test event two weeks out.'),
+  ('test-upcoming-workshop', 'Test: Figma Workshop', 45, 'A test event about six weeks out.'),
+  ('test-upcoming-social', 'Test: Spring Social With A Very Long Name', 90, 'A test event three months out.')
+) as e(slug, name, days_ahead, description)
+cross join lateral (
+  select (now() at time zone 'America/Los_Angeles')::date + e.days_ahead as day
+) as d;
+
 -- A: attended all but Fall Kickoff, a 3-event streak by Camp DCo Day 1. B: only Fall Kickoff. C: none.
 
 insert into public.checkins (user_id, event_id, points_awarded, checked_in_at)
@@ -104,9 +122,9 @@ set streak_count = runs.streak,
 from runs
 where runs.id = c.id;
 
-update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26');
-update public.events set category = 'Social' where slug = 'slime-social-26';
-update public.events set category = 'Workshop' where slug in ('camp-dco-day1-26', 'camp-dco-day2-26');
+update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26', 'test-upcoming-gbm');
+update public.events set category = 'Social' where slug in ('slime-social-26', 'test-upcoming-social');
+update public.events set category = 'Workshop' where slug in ('camp-dco-day1-26', 'camp-dco-day2-26', 'test-upcoming-workshop');
 
 -- A already sent feedback for Intro to Design, so the Sent state shows without submitting
 
