@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { totalPoints as sumPoints } from '@/lib/events'
-import { pendingReward, setPendingReward } from '@/lib/feedbackReward'
+import { pendingReward, rewardStartX, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../../(portal)/portalPages'
 import Footer from '../Footer'
@@ -23,6 +23,17 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
   // The count-up waits for the first time this page is on screen, and plays once per load
   const [seen, setSeen] = useState(active)
   if (active && !seen) setSeen(true)
+  // How far right of centre the reward tag starts, measured from the number it sits beside
+  const numberRef = useRef<HTMLSpanElement>(null)
+  const [rewardX, setRewardX] = useState<number | null>(null)
+  const [rewardDone, setRewardDone] = useState(false)
+  const rewardPlaying = reward > 0 && rewardX !== null && !rewardDone
+
+  // Runs before paint, so the tag is never drawn without its position
+  useLayoutEffect(() => {
+    if (!reward || loading || !seen || !numberRef.current) return
+    setRewardX(rewardStartX(numberRef.current.getBoundingClientRect().width, window.innerWidth))
+  }, [reward, loading, seen])
 
   useEffect(() => {
     if (!user) return
@@ -115,7 +126,7 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
         aria-hidden="true"
         width={36.565}
         height={36.3996}
-        className="pointer-events-none absolute top-[147px] left-[calc(50%+96px)]"
+        className={`pointer-events-none absolute top-[147px] left-[calc(50%+96px)] transition-opacity duration-300 ${rewardPlaying ? 'opacity-0' : ''}`}
       />
       {/* Figma's rotated variant is this one mirrored */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -142,12 +153,16 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
           <p className="text-[16px] leading-none">You have:</p>
           <div className="flex flex-col gap-[9px]">
             <div className="relative">
-              <p className="font-plak text-[65px] font-bold leading-[1.2]">{displayedPoints}</p>
+              <p className="font-plak text-[65px] font-bold leading-[1.2]">
+                <span ref={numberRef}>{displayedPoints}</span>
+              </p>
               {/* The points just earned. Starts beside the number so it crosses no labels, then flies in. */}
-              {reward > 0 && seen && (
+              {rewardX !== null && (
                 <p
                   role="status"
-                  className="pointer-events-none absolute top-1/2 left-1/2 translate-x-[calc(-50%+120px)] -translate-y-1/2 font-plak text-[22px] leading-none font-bold whitespace-nowrap animate-reward-yank motion-reduce:animate-reward-fade"
+                  style={{ '--reward-x': `${rewardX}px` } as CSSProperties}
+                  onAnimationEnd={() => setRewardDone(true)}
+                  className="pointer-events-none absolute top-1/2 left-1/2 translate-x-[calc(-50%+var(--reward-x))] -translate-y-1/2 font-plak text-[22px] leading-none font-bold whitespace-nowrap max-[360px]:text-[18px] animate-reward-yank motion-reduce:animate-reward-fade"
                 >
                   +{reward}pts
                 </p>

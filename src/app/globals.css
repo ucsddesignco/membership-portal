@@ -19,13 +19,13 @@
   --animate-reward-fade: reward-fade 2.2s ease-out forwards;
 
   @keyframes reward-yank {
-    0% { opacity: 0; scale: 0.6; translate: calc(-50% + 120px) -50%; animation-timing-function: ease-out; }
+    0% { opacity: 0; scale: 0.6; translate: calc(-50% + var(--reward-x)) -50%; animation-timing-function: ease-out; }
     11% { opacity: 1; scale: 1.15; }
     18% { scale: 1; }
     /* Holds, then eases away from the total as the rope goes tight */
-    66.7% { translate: calc(-50% + 120px) -50%; scale: 1; animation-timing-function: ease-out; }
+    66.7% { translate: calc(-50% + var(--reward-x)) -50%; scale: 1; animation-timing-function: ease-out; }
     /* The yank: fastest on arrival */
-    81.3% { translate: calc(-50% + 134px) -50%; scale: 1; animation-timing-function: cubic-bezier(0.9, 0, 1, 1); }
+    81.3% { translate: calc(-50% + var(--reward-x) + 14px) -50%; scale: 1; animation-timing-function: cubic-bezier(0.9, 0, 1, 1); }
     96% { opacity: 1; }
     100% { opacity: 0; scale: 1; translate: -50% -50%; }
   }
