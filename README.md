@@ -21,8 +21,6 @@ Run these from the repo root.
 pnpm install
 ```
 
-With pnpm 11 or later this may end in `ERR_PNPM_IGNORED_BUILDS` for `sharp` and `unrs-resolver`. The packages are still installed and the app and tests run, so continue.
-
 **2. Start the local database**
 
 ```bash
@@ -55,15 +53,21 @@ The server uses `SUPABASE_SECRET_KEY` to record check-ins. It bypasses all datab
 pnpm dev
 ```
 
-Open http://localhost:3000/attendance/e/streak-test
+Open http://localhost:3000/attendance/login and sign in as `a@test.dev` (see below).
 
 ## Testing check-ins
+
+`supabase/seed.sql` holds copies of real past events. To check in, also load the streak fixtures, which add an open event called `streak-test`:
+
+```bash
+pnpm db:seed:streak
+```
 
 Every test account uses the password `password123`. Sign in with the **Local dev sign-in** form on an event page. Google sign-in is not set up locally.
 
 | Account | History | Checking in to `streak-test` gives |
 | --- | --- | --- |
-| `a@test.dev` | Attended every past event | 100 points + 100 bonus (streak of 8, 2x) |
+| `a@test.dev` | Attended every past fixture event | 100 points + 100 bonus (streak of 8, 2x) |
 | `b@test.dev` | Missed `streak-past-3` | 100 points + 40 bonus (streak of 3, 1.4x) |
 | `c@test.dev` | Attended nothing | 100 points, no bonus |
 
@@ -76,10 +80,10 @@ Things to check:
 - **Ended event:** as `c@test.dev`, check in at `/attendance/e/streak-past-1`. You should see "This event has ended."
 - **Totals:** after signing in, open `/attendance/dashboard`.
 
-`streak-test` stays open for 2 hours after the data is loaded. To reopen it and clear your check-ins:
+`streak-test` stays open for 2 hours after the fixtures are loaded. To reopen it and clear your check-ins:
 
 ```bash
-supabase db reset
+supabase db reset && pnpm db:seed:streak
 ```
 
 This erases your local database and rebuilds it from the migrations and seed.
@@ -126,10 +130,10 @@ The first migration was rebuilt from production's structure on 2026-12-23. It do
 ```bash
 pnpm exec tsc --noEmit
 pnpm test
-pnpm lint
+pnpm lint --max-warnings 0
 ```
 
-`pnpm lint` currently reports one existing error in `src/app/privacy/page.tsx` and some image warnings. Don't add new ones.
+Lint must report no errors and no warnings.
 
 CI runs these on every pull request, then rebuilds a database from the migrations and seed and runs the database tests. To run those locally:
 
@@ -148,4 +152,47 @@ supabase stop     # stop the containers; local data is kept
 - **`Cannot connect to the Docker daemon`:** start Docker Desktop, then retry.
 - **Port already in use:** another Supabase project is probably running. Run `supabase stop` in that project.
 - **No "Local dev sign-in" form:** check `.env.local`, then restart `pnpm dev`.
-- **"This event has ended" on `streak-test`:** run `supabase db reset`.
+- **"This event has ended" on `streak-test`:** run `supabase db reset && pnpm db:seed:streak`.
+- **"Event not found" on `streak-test`:** run `pnpm db:seed:streak`.
+
+## Exporting event feedback
+
+Feedback answers are anonymous in the export. Use these steps to pull them into Google Sheets for board meetings:
+
+1. In the Supabase dashboard, open the **SQL Editor** and run one of these:
+   - `select * from feedback_export;` gives every response: date, event, type, rating, would come again, and the three written answers.
+   - `select * from feedback_summary;` gives one row per event: response count, average rating, and % who would come again.
+2. Click **Export → CSV**.
+3. In Google Sheets, go to **File → Import → Upload**, then choose **Replace current sheet**. Keeping one tab per export works well.
+
+Save both queries as SQL Editor snippets so each export takes one click. The views can only be read from the dashboard. Signed-in members can't read them through the app API.
+
+## Shared team docs
+
+These keep teammates and coding agents working from the same information.
+
+| File | What it's for |
+| --- | --- |
+| `AGENTS.md` | Rules coding agents follow. `CLAUDE.md` imports it. |
+| `docs/architecture.md` | How the app on `main` fits together |
+| `docs/decisions/` | One file per major decision, with the reason |
+
+### Making a decision
+
+1. Add `docs/decisions/YYYY-MM-DD-short-name.md` in the same pull request as the change, with `Status: proposed`. The template is in [`docs/decisions/README.md`](docs/decisions/README.md).
+2. Discuss major decisions with the team and dev lead.
+3. Once agreed, the reviewer changes the status to `accepted` before merging.
+
+If your change makes `docs/architecture.md` wrong, update it in the same pull request.
+
+### Automation
+
+- **Session start (Claude Code only):** `.claude/settings.json` fetches `main` and lists commits to `docs/` and `AGENTS.md` that your branch doesn't have.
+- **Before an agent finishes (Claude Code only):** if watched files changed but `docs/architecture.md` didn't, `.claude/hooks/check-architecture.sh` asks the agent to check the doc. It asks once per set of changed files.
+- **Pull request check:** `decision-check` fails if a pull request changes a watched file without adding or updating a decision file. Watched: `supabase/migrations/`, `supabase/config.toml`, `package.json`, `pnpm-workspace.yaml`, `next.config.ts`, `src/app/api/`, `src/app/auth/` and `src/lib/supabase*`. If no decision was involved, add the `no-decision` label.
+
+The same check also shows a warning, without failing, when a pull request adds watched files but doesn't update `docs/architecture.md`.
+
+The check can't catch decisions that never reach a pull request, so write them down.
+
+This repository is public. Keep secrets, member data and unfixed security problems out of these docs.
