@@ -1,7 +1,0 @@
-{
-  "src/app/privacy/page.tsx": {
-    "react/no-unescaped-entities": {
-      "count": 1
-    }
-  }
-}

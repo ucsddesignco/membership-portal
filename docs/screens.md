@@ -63,7 +63,7 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- | --- |
 | Landing | page | `/` | `page.tsx` | Anyone | One state | live |
 | Sign-in | page | `/attendance/login` | `attendance/login/page.tsx` | Anyone | Google button; also a password form in local development (with its own signing-in and error states) | live |
-| Check-in | page | `/attendance/e/[slug]` | `attendance/e/[slug]/page.tsx`, `CheckinButton.tsx` | Anyone with the event link | Event not found; loading; signed out; ready; checking in; error (not started, ended, already checked in, other) | live |
+| Check-in | page | `/attendance/e/[slug]` | `attendance/e/[slug]/page.tsx`, `CheckinButton.tsx` | Anyone with the event link | Event not found; loading; signed out; ready; checking in; error (not started, ended, already checked in, account not allowed, other) | live |
 | Check-in success | takeover | same as Check-in | `attendance/e/[slug]/ThanksForAttending.tsx` | Signed-in member who has checked in to this event | Streak count (only with a bonus); points counting up; streak bonus (only with a bonus); done, with Go to Dashboard | live |
 | Dashboard | panel | `/attendance/dashboard` | `attendance/dashboard/DashboardPanel.tsx` | Signed-in `@ucsd.edu` member (any signed-in user in local development) | Loading; points and events attended; load error; after sending feedback, a +20pts that flies into the total and the points counting up from the old total | live |
 | Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full), and if attended shows Feedback or Sent | live |
