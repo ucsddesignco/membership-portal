@@ -29,7 +29,6 @@ describe('summarize', () => {
   const now = new Date('2026-06-30T00:00:00Z');
   const profile = (id: string) => ({
     id,
-    email: `${id}@ucsd.edu`,
     full_name: null,
     is_admin: false,
     created_at: '2026-01-01T00:00:00Z',
@@ -42,6 +41,9 @@ describe('summarize', () => {
     active_start: start,
     active_end: end,
     counts_toward_streak: false,
+    description: null,
+    category: null,
+    thumbnail_url: null,
   });
   const checkin = (user_id: string, event_id: string, at: string) => ({
     user_id,
@@ -52,8 +54,10 @@ describe('summarize', () => {
   });
 
   const data = summarize(
-    [profile('a'), profile('b')],
+    [profile('a'), profile('b'), profile('c')],
+    new Map([['a', 'a@ucsd.edu'], ['b', 'b@ucsd.edu']]),
     [checkin('b', 'old', '2026-01-02T00:00:00Z'), checkin('b', 'new', '2026-06-29T00:00:00Z')],
+    [{ user_id: 'b', points_awarded: 20 }],
     [
       event('old', '2026-01-02T00:00:00Z', '2026-01-02T02:00:00Z'),
       event('none', null, null),
@@ -62,10 +66,11 @@ describe('summarize', () => {
     now,
   );
 
-  it('totals points with bonuses and ranks members', () => {
+  it('totals check-in, bonus and feedback points and ranks members', () => {
     expect(data.members.map((m) => [m.id, m.name, m.events, m.points])).toEqual([
-      ['b', 'b@ucsd.edu', 2, 240],
+      ['b', 'b@ucsd.edu', 2, 260],
       ['a', 'a@ucsd.edu', 0, 0],
+      ['c', 'Unknown', 0, 0],
     ]);
   });
   it('counts attendees and sorts newest first', () => {
@@ -103,12 +108,25 @@ describe('parseEventForm', () => {
     start: '2026-06-01T18:00',
     end: '2026-06-01T19:00',
     countsTowardStreak: true,
+    description: ' Meet the board ',
+    category: ' ',
+    thumbnailUrl: '',
   };
 
   it('returns database values', () => {
     const result = parseEventForm(form);
     expect(result).toMatchObject({ ok: true, values: { name: 'GBM 1', points: 100 } });
     if (result.ok) expect(toLocalInput(result.values.active_start)).toBe(form.start);
+  });
+  it('trims optional fields and stores blanks as null', () => {
+    expect(parseEventForm(form)).toMatchObject({
+      values: { description: 'Meet the board', category: null, thumbnail_url: null },
+    });
+  });
+  it('dates the event in San Diego time', () => {
+    // 05:00 UTC on Jan 6 is the evening of Jan 5 in San Diego
+    const result = parseEventForm({ ...form, start: toLocalInput('2026-01-06T05:00:00Z'), end: toLocalInput('2026-01-06T06:00:00Z') });
+    expect(result).toMatchObject({ values: { event_date: '2026-01-05' } });
   });
   it.each([
     { name: ' ' },
@@ -117,6 +135,8 @@ describe('parseEventForm', () => {
     { points: '-1' },
     { points: '1.5' },
     { start: '' },
+    { thumbnailUrl: 'javascript:alert(1)' },
+    { thumbnailUrl: 'http://example.com/a.png' },
     { end: '2026-06-01T18:29' },
   ])('rejects %o', (change) => {
     expect(parseEventForm({ ...form, ...change }).ok).toBe(false);

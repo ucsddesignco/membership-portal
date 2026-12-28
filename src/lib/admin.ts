@@ -24,7 +24,6 @@ export async function authorizeAdmin(
 
 export type ProfileRow = {
   id: string;
-  email: string;
   full_name: string | null;
   is_admin: boolean;
   created_at: string;
@@ -38,6 +37,8 @@ export type AttendanceRow = {
   checked_in_at: string;
 };
 
+export type FeedbackRow = { user_id: string; points_awarded: number };
+
 export type EventRow = {
   id: string;
   slug: string;
@@ -46,6 +47,9 @@ export type EventRow = {
   active_start: string | null;
   active_end: string | null;
   counts_toward_streak: boolean;
+  description: string | null;
+  category: string | null;
+  thumbnail_url: string | null;
 };
 
 export type Member = {
@@ -69,7 +73,10 @@ const ACTIVE_DAYS = 30;
 
 export function summarize(
   profiles: ProfileRow[],
+  // From sign-in, by user id. profiles.email can be edited by the member.
+  emails: Map<string, string>,
   checkins: AttendanceRow[],
+  feedback: FeedbackRow[],
   events: EventRow[],
   now: Date,
 ): AdminData {
@@ -86,13 +93,19 @@ export function summarize(
     attendees.set(c.event_id, (attendees.get(c.event_id) ?? 0) + 1);
     if (Date.parse(c.checked_in_at) >= activeSince) active.add(c.user_id);
   }
+  // Feedback earns points too, as in totalPoints (events.ts)
+  for (const f of feedback) {
+    const total = totals.get(f.user_id) ?? { events: 0, points: 0 };
+    total.points += f.points_awarded;
+    totals.set(f.user_id, total);
+  }
 
   return {
     members: profiles
       .map((p) => ({
         id: p.id,
-        name: p.full_name || p.email,
-        email: p.email,
+        name: p.full_name || emails.get(p.id) || 'Unknown',
+        email: emails.get(p.id) ?? '',
         isAdmin: p.is_admin,
         joined: p.created_at,
         events: totals.get(p.id)?.events ?? 0,
@@ -131,9 +144,12 @@ export type EventForm = {
   start: string; // datetime-local value, in the browser's time zone
   end: string;
   countsTowardStreak: boolean;
+  description: string;
+  category: string;
+  thumbnailUrl: string;
 };
 
-export type EventValues = Omit<EventRow, 'id'>;
+export type EventValues = Omit<EventRow, 'id'> & { event_date: string };
 
 export function parseEventForm(
   form: EventForm,
@@ -158,6 +174,10 @@ export function parseEventForm(
   if (end.getTime() - start.getTime() < 30 * 60 * 1000) {
     return fail('The event must end at least 30 minutes after it starts.');
   }
+  const thumbnailUrl = form.thumbnailUrl.trim();
+  if (thumbnailUrl && !/^https:\/\/\S+$/.test(thumbnailUrl)) {
+    return fail('The image link must start with https://');
+  }
 
   return {
     ok: true,
@@ -168,6 +188,11 @@ export function parseEventForm(
       active_start: start.toISOString(),
       active_end: end.toISOString(),
       counts_toward_streak: form.countsTowardStreak,
+      // The Events page leaves out events with no date
+      event_date: start.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }),
+      description: form.description.trim() || null,
+      category: form.category.trim() || null,
+      thumbnail_url: thumbnailUrl || null,
     },
   };
 }

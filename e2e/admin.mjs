@@ -1,4 +1,4 @@
-// Browser tests for the admin page. Run `pnpm dev` first, then `node e2e/admin.mjs`.
+// Browser tests for the admin page. Run `pnpm dev` first, then `pnpm test:e2e` or `node e2e/admin.mjs`.
 // WARNING: resets the LOCAL database and leaves test events in it.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -24,6 +24,7 @@ const api = async (path, token, method = 'GET') => {
 const tokenFor = async email => (await rest('/auth/v1/token?grant_type=password', { key: anon, method: 'POST', body: { email, password: 'password123' } })).data.access_token;
 
 execSync('supabase db reset --local', { cwd: R, stdio: 'ignore', input: '' });
+execSync('pnpm db:seed:streak', { cwd: R, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 4000));
 await rest('/rest/v1/profiles?email=eq.a@test.dev', { method: 'PATCH', body: { is_admin: true } });
 const admin = await tokenFor('a@test.dev'), member = await tokenFor('b@test.dev');
@@ -61,6 +62,9 @@ await page.goto(APP + '/attendance/admin');
 await page.waitForURL('**/attendance/login');
 ok(true, 'signed out redirects');
 
+// Members can edit their own profile email, so admins must see the sign-in email
+await rest('/rest/v1/profiles?id=eq.00000000-0000-0000-0000-0000000000c3', { key: anon, token: await tokenFor('c@test.dev'), method: 'PATCH', body: { email: 'fake@ucsd.edu' } });
+
 await signIn('b@test.dev');
 await page.goto(APP + '/attendance/admin');
 await page.getByText('Admins only.').waitFor();
@@ -76,17 +80,17 @@ await tab('members');
 await page.getByTestId('member').first().waitFor();
 const members = await page.getByTestId('member').allInnerTexts();
 ok(members.length === 3, 'three members', members);
-ok(/a@test\.dev\s+Admin\s+8\s+800/.test(members[0]), 'member A totals', members[0]);
+ok(/a@test\.dev\s+Admin\s+11\s+1580/.test(members[0]), 'member A totals', members[0]);
 await page.getByLabel('search members').fill('c@test');
-ok(await page.getByTestId('member').count() === 1, 'search');
+ok(await page.getByTestId('member').count() === 1, 'search finds the sign-in email');
 await page.getByLabel('search members').fill('');
 await page.screenshot({ path: SHOTS + '/admin-members.png' });
 
 await tab('events');
-ok(await page.getByTestId('event').count() === 9, 'nine events');
+ok(await page.getByTestId('event').count() === 14, 'fourteen events');
 ok((await row('Streak Past 1').innerText()).includes('2 checked in'), 'attendee count');
 await tab('+ new event');
-await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T18:10', points: '50' });
+await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T18:10', points: '50', category: 'Social', description: 'Made in a test' });
 await tab('save');
 await page.getByText('at least 30 minutes').waitFor();
 ok(true, 'short event refused');
@@ -96,6 +100,8 @@ await row('Admin Made').waitFor();
 await page.reload(); await tab('events');
 await row('Admin Made').waitFor();
 ok((await row('Admin Made').innerText()).includes('50 points'), 'added event persists');
+const made = (await rest('/rest/v1/events?slug=eq.admin-made')).data[0];
+ok(made.event_date === '2027-01-10' && made.category === 'Social' && made.description === 'Made in a test' && made.thumbnail_url === null, 'event details saved', made);
 
 await row('Admin Made').getByRole('button', { name: 'edit' }).click();
 ok(await page.getByLabel('link name').isDisabled(), 'link name fixed on edit');
@@ -106,6 +112,7 @@ await row('Admin Edited').waitFor();
 await page.reload(); await tab('events');
 await row('Admin Edited').waitFor();
 ok((await row('Admin Edited').innerText()).includes('75 points'), 'edit persists');
+ok((await rest('/rest/v1/events?slug=eq.admin-made')).data[0].description === 'Made in a test', 'edit keeps the description');
 await page.screenshot({ path: SHOTS + '/admin-events.png' });
 
 await tab('+ new event');

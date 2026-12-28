@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   parseEventForm,
@@ -18,16 +19,17 @@ const emptyForm: EventForm = {
   start: '',
   end: '',
   countsTowardStreak: false,
+  description: '',
+  category: '',
+  thumbnailUrl: '',
 };
 
+// Returns null when signed out
 async function adminFetch(path: string, method = 'GET') {
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) {
-    window.location.href = '/attendance/login';
-    return null;
-  }
+  if (!session) return null;
   const response = await fetch(path, {
     method,
     headers: { Authorization: `Bearer ${session.access_token}` },
@@ -44,6 +46,7 @@ const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'no time set';
 
 export default function AdminPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('overview');
   const [search, setSearch] = useState('');
   const [data, setData] = useState<AdminData | null>(null);
@@ -57,10 +60,11 @@ export default function AdminPage() {
       adminFetch('/api/admin').then(
         (result) => {
           if (result) setData(result);
+          else router.push('/attendance/login');
         },
         (e) => setError(messageOf(e)),
       ),
-    [],
+    [router],
   );
 
   useEffect(() => {
@@ -69,7 +73,7 @@ export default function AdminPage() {
 
   async function logOut() {
     await supabase.auth.signOut();
-    window.location.href = '/attendance/login';
+    router.push('/attendance/login');
   }
 
   // Adding and editing run as the signed-in admin, under the database's own admin rules
@@ -124,20 +128,19 @@ export default function AdminPage() {
   return (
     <div style={{ minHeight: '100vh', background: '#0f0f0f', color: '#f0f0f0', fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontWeight: 300 }}>
       {/* Top Nav */}
-      <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 48px', borderBottom: '1px solid #1f1f1f' }}>
+      <nav className="flex items-center justify-between px-5 py-6 md:px-12" style={{ borderBottom: '1px solid #1f1f1f' }}>
         <span style={{ fontSize: 14, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#888' }}>
           Design Co — Admin
         </span>
         <button style={outlineBtn} onClick={logOut}>log out</button>
       </nav>
 
-      <div style={{ display: 'flex', minHeight: 'calc(100vh - 73px)' }}>
+      <div className="flex flex-col md:min-h-[calc(100vh-73px)] md:flex-row">
         {/* Sidebar */}
-        <aside style={{ width: 200, borderRight: '1px solid #1f1f1f', padding: '40px 0', flexShrink: 0 }}>
+        <aside className="flex shrink-0 border-[#1f1f1f] max-md:border-b md:block md:w-[200px] md:border-r md:py-10">
           {TABS.map((tab) => (
-            <button key={tab} onClick={() => setActiveTab(tab)} style={{
-              display: 'block', width: '100%', padding: '12px 32px', background: 'none', border: 'none',
-              textAlign: 'left', color: activeTab === tab ? '#f0f0f0' : '#555', fontSize: 13,
+            <button key={tab} onClick={() => setActiveTab(tab)} className="px-5 py-3 md:block md:w-full md:px-8 md:text-left" style={{
+              background: 'none', border: 'none', color: activeTab === tab ? '#f0f0f0' : '#555', fontSize: 13,
               letterSpacing: '0.08em', textTransform: 'uppercase', cursor: 'pointer',
               borderLeft: activeTab === tab ? '1px solid #f0f0f0' : '1px solid transparent', transition: 'color 0.2s',
             }}>
@@ -147,14 +150,14 @@ export default function AdminPage() {
         </aside>
 
         {/* Main Content */}
-        <main style={{ flex: 1, padding: '48px 56px' }}>
+        <main className="min-w-0 flex-1 px-5 py-8 md:px-14 md:py-12">
           <h1 style={{ fontSize: 28, fontWeight: 300, marginBottom: 40, letterSpacing: '-0.02em' }}>{activeTab}</h1>
 
           {error && <p role="alert" style={{ fontSize: 13, color: '#e05a5a', marginBottom: 24 }}>{error}</p>}
           {!data && !error && <p style={{ fontSize: 13, color: '#888' }}>loading...</p>}
 
           {activeTab === 'overview' && stats && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: '#1f1f1f' }}>
+            <div className="grid grid-cols-2 gap-px bg-[#1f1f1f] lg:grid-cols-4">
               {stats.map((s) => (
                 <div key={s.label} style={{ background: '#0f0f0f', padding: '32px 28px' }}>
                   <div style={{ fontSize: 36, fontWeight: 300, marginBottom: 8 }}>{s.value}</div>
@@ -173,16 +176,16 @@ export default function AdminPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 style={{ ...inputStyle, width: 220, marginBottom: 32 }}
               />
-              <div style={{ ...memberRow, borderBottom: '1px solid #1f1f1f', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#888' }}>
+              <div className={`${memberRow} max-md:hidden`} style={{ borderBottom: '1px solid #1f1f1f', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#888' }}>
                 {['name', 'email', 'role', 'events', 'points'].map((h) => <div key={h}>{h}</div>)}
               </div>
               {members.map((m) => (
-                <div key={m.id} data-testid="member" style={{ ...memberRow, borderBottom: '1px solid #1a1a1a', fontSize: 13 }}>
-                  <div>{m.name}</div>
-                  <div style={{ color: '#888' }}>{m.email}</div>
+                <div key={m.id} data-testid="member" className={memberRow} style={{ borderBottom: '1px solid #1a1a1a', fontSize: 13 }}>
+                  <div className="min-w-0 break-words max-md:col-span-3">{m.name}</div>
+                  <div className="min-w-0 break-words max-md:col-span-3" style={{ color: '#888' }}>{m.email}</div>
                   <div style={{ color: '#888' }}>{m.isAdmin ? 'Admin' : 'Member'}</div>
-                  <div>{m.events}</div>
-                  <div>{m.points}</div>
+                  <div>{m.events}<span className="md:hidden"> events</span></div>
+                  <div>{m.points}<span className="md:hidden"> points</span></div>
                 </div>
               ))}
             </div>
@@ -197,7 +200,8 @@ export default function AdminPage() {
               {editing && (
                 <form
                   onSubmit={(e) => { e.preventDefault(); saveEvent(); }}
-                  style={{ background: '#181818', border: '1px solid #2a2a2a', padding: 24, marginBottom: 32, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}
+                  className="mb-8 grid grid-cols-1 gap-4 p-4 md:grid-cols-2 md:p-6"
+                  style={{ background: '#181818', border: '1px solid #2a2a2a' }}
                 >
                   <label style={labelStyle}>event name
                     <input value={editing.form.name} onChange={(e) => setField({ name: e.target.value })} style={inputStyle} />
@@ -214,6 +218,18 @@ export default function AdminPage() {
                   <label style={labelStyle}>points
                     <input inputMode="numeric" value={editing.form.points} onChange={(e) => setField({ points: e.target.value })} style={inputStyle} />
                   </label>
+                  <label style={labelStyle}>category
+                    <input value={editing.form.category} list="categories" onChange={(e) => setField({ category: e.target.value })} style={inputStyle} />
+                    <datalist id="categories">
+                      {['GBM', 'Social', 'Workshop'].map((c) => <option key={c} value={c} />)}
+                    </datalist>
+                  </label>
+                  <label className="md:col-span-2" style={labelStyle}>description
+                    <textarea rows={3} value={editing.form.description} onChange={(e) => setField({ description: e.target.value })} style={inputStyle} />
+                  </label>
+                  <label className="md:col-span-2" style={labelStyle}>image link (https://...)
+                    <input value={editing.form.thumbnailUrl} onChange={(e) => setField({ thumbnailUrl: e.target.value })} style={inputStyle} />
+                  </label>
                   <label style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center' }}>
                     <input type="checkbox" checked={editing.form.countsTowardStreak} onChange={(e) => setField({ countsTowardStreak: e.target.checked })} />
                     counts toward streak
@@ -226,14 +242,14 @@ export default function AdminPage() {
               )}
 
               {data.events.map((event) => (
-                <div key={event.id} data-testid="event" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '24px 0', borderBottom: '1px solid #1a1a1a' }}>
-                  <div>
+                <div key={event.id} data-testid="event" className="flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
+                  <div className="min-w-0 break-words">
                     <div style={{ fontSize: 16, marginBottom: 6 }}>{event.name}</div>
                     <div style={{ fontSize: 12, color: '#888', letterSpacing: '0.06em' }}>
                       {date(event.active_start)} · {event.points} points · /attendance/e/{event.slug}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+                  <div className="flex shrink-0 items-center gap-4 md:gap-6">
                     <div style={{ fontSize: 12, color: '#888' }}>{event.attendees} checked in</div>
                     <button style={solidBtn} onClick={() => {
                       setError('');
@@ -244,6 +260,9 @@ export default function AdminPage() {
                         start: toLocalInput(event.active_start),
                         end: toLocalInput(event.active_end),
                         countsTowardStreak: event.counts_toward_streak,
+                        description: event.description ?? '',
+                        category: event.category ?? '',
+                        thumbnailUrl: event.thumbnail_url ?? '',
                       } });
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}>edit</button>
@@ -281,6 +300,4 @@ const labelStyle: CSSProperties = {
   display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11, color: '#888',
 };
 
-const memberRow: CSSProperties = {
-  display: 'grid', gridTemplateColumns: '2fr 2fr 1fr 1fr 1fr', gap: 8, padding: '14px 0',
-};
+const memberRow = 'grid grid-cols-3 gap-2 py-3.5 md:grid-cols-[2fr_2fr_1fr_1fr_1fr]';
