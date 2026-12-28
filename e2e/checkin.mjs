@@ -25,6 +25,7 @@ const tokenFor = async email => (await rest('/auth/v1/token?grant_type=password'
 
 (async () => {
   execSync('supabase db reset --local', { cwd: R, stdio: 'ignore', input: '' });
+  execSync('pnpm db:seed:streak', { cwd: R, stdio: 'ignore' });
   await new Promise(r => setTimeout(r, 4000));
   const H = 36e5, iso = h => new Date(Date.now() + h * H).toISOString();
   await rest('/rest/v1/events', { method: 'POST', body: { slug: 'future', name: 'Future', points: 50, active_start: iso(24), active_end: iso(26) } });
@@ -74,7 +75,7 @@ const tokenFor = async email => (await rest('/auth/v1/token?grant_type=password'
     await p.getByRole('button', { name: 'Check in' }).click();
     await p.getByText(msg).waitFor({ timeout: 8000 });
   });
-  for (const [u, pts, total, count, mult] of [['a', 200, 1000, 9, 'x2 '], ['b', 140, 840, 8, 'x1.4 '], ['c', 100, 100, 1, null]]) await step('checkin ' + u, async () => {
+  for (const [u, pts, total, count, mult] of [['a', 200, 1780, 12, 'x2 '], ['b', 140, 1440, 12, 'x1.4 '], ['c', 100, 100, 1, null]]) await step('checkin ' + u, async () => {
     const p = await session(u + '@test.dev', 'streak-test');
     await p.getByRole('button', { name: 'Check in' }).click();
     const done = p.getByRole('button', { name: 'Go to Dashboard' });

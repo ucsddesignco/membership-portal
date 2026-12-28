@@ -20,12 +20,14 @@ export default function AttendanceLoginPage() {
   return (
     <main className="min-h-dvh bg-black text-white">
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col items-center px-6 pb-10 pt-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/arrow2.svg"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute right-[8%] top-[14%] h-auto w-[38px]"
         />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/arrow1.svg"
           alt=""

@@ -1,0 +1,40 @@
+# Architecture
+
+Describes what is on `main`. Update it in the PR that changes it.
+
+## Stack
+- Next.js (App Router) and React, TypeScript, Tailwind CSS
+- Supabase for the database and auth
+- Vitest for tests, pnpm for packages
+- Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database, and CI doesn't run them.
+- CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`
+
+## How it fits together
+- There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in.
+- Check-ins are written only by the Next.js route `POST /api/checkin`. It takes the user from their verified token and uses `SUPABASE_SECRET_KEY`, which bypasses row-level security. The rules are in `src/lib/checkin.ts`.
+- Sign-in is Google through Supabase Auth, returning via `src/app/auth/callback`.
+- Local development can also use an email and password form (`DevPasswordLogin.tsx`).
+- The dashboard and events pages share `src/app/(portal)/PortalShell.tsx`, which does one auth check, keeps both mounted and lets you swipe between them. `portalPages.ts` sets their order and menu links.
+
+## Pages
+| Route | Purpose |
+| --- | --- |
+| `/attendance/e/[slug]` | Event check-in |
+| `/attendance/dashboard` | A member's points and events attended |
+| `/events` | All dated events, newest first, marked attended, upcoming or missed |
+| `/events/[slug]/feedback` | Feedback form for an attended event, once per member |
+| `/attendance/login` | Sign-in |
+| `/attendance/admin` | Placeholder, not built |
+
+## Data
+- Tables used: `profiles`, `events`, `checkins`, `feedback`, `allowed_email_domains`
+- Only emails in `allowed_email_domains` can check in: `ucsd.edu`, plus `test.dev` in local data
+- Members can edit only `id`, `email` and `full_name` on their own profile
+- `events.event_date` is set from `active_start` in San Diego time
+- Sending feedback is worth 20 points. Members can't edit it after sending.
+- Feedback exports for the board: see `README.md`
+- Upcoming rule and points total: `src/lib/events.ts`
+- Streak and bonus rules: `src/lib/streak.ts`
+- `supabase/migrations/20261226000000_events_feedback.sql` adds `events.description`, `events.category`, the `feedback` table, its row-level security policies and the export views. It is safe to run more than once, and is not applied to production automatically.
+- Local test data: `supabase/seed.sql`. `supabase/seeds/streak.sql` adds streak data (`pnpm db:seed:streak`).
+- The base schema is `supabase/migrations/20261223224432_remote_schema.sql`, rebuilt from production. Mark it as applied in production; don't run it there.

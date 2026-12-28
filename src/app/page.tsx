@@ -5,12 +5,14 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-black text-white">
       <div className="relative mx-auto flex min-h-screen w-full max-w-[390px] flex-col items-center justify-center px-6 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/arrow2.svg"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute right-[12%] top-[24%] h-auto w-[38px]"
         />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/arrow1.svg"
           alt=""

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #000000;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -10,16 +10,53 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-neue-plak-extended), ui-sans-serif, system-ui, sans-serif;
   --font-plak: var(--font-neue-plak-extended), ui-sans-serif, system-ui, sans-serif;
+  --font-nb: var(--font-nb-international), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* "+20pts" on the Dashboard: pops in beside the total, tugs back, then gets yanked into it. */
+@theme {
+  --animate-reward-yank: reward-yank 1.5s linear forwards;
+  --animate-reward-fade: reward-fade 2.2s ease-out forwards;
+
+  @keyframes reward-yank {
+    0% { opacity: 0; scale: 0.6; translate: calc(-50% + var(--reward-x)) -50%; animation-timing-function: ease-out; }
+    11% { opacity: 1; scale: 1.15; }
+    18% { scale: 1; }
+    /* Holds, then eases away from the total as the rope goes tight */
+    66.7% { translate: calc(-50% + var(--reward-x)) -50%; scale: 1; animation-timing-function: ease-out; }
+    /* The yank: fastest on arrival */
+    81.3% { translate: calc(-50% + var(--reward-x) + 14px) -50%; scale: 1; animation-timing-function: cubic-bezier(0.9, 0, 1, 1); }
+    96% { opacity: 1; }
+    100% { opacity: 0; scale: 1; translate: -50% -50%; }
+  }
+
+  @keyframes reward-fade {
+    0% { opacity: 0; }
+    12%, 80% { opacity: 1; }
+    100% { opacity: 0; }
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* While the side panel is open: the page behind it dims and can't scroll. */
+[data-menu-dims] {
+  transition: opacity 200ms ease-out;
+}
+
+html[data-menu-open] {
+  overflow: hidden;
+}
+
+html[data-menu-open] [data-menu-dims] {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-menu-dims] {
+    transition: none;
+  }
 }

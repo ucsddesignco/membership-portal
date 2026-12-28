@@ -1,4 +1,5 @@
 -- Only allowed email domains can check in. Local seed data adds test.dev.
+-- Apply before deploying src/app/api/checkin, which calls is_allowed_email().
 
 create table public.allowed_email_domains (
   domain text primary key

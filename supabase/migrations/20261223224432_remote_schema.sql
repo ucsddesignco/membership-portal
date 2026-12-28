@@ -1,5 +1,5 @@
 -- Rebuilt from a read-only catalog export of production (2026-12-23).
--- This matches prod as it is, including its weaknesses. See supabase/IMPROVEMENTS.md.
+-- Production already has these tables: mark this migration as applied there, don't run it.
 
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists "uuid-ossp" with schema extensions;
