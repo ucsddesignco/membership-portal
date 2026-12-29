@@ -1,11 +1,12 @@
 // src/app/auth/callback/route.ts
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { safeNextPath } from '@/lib/safeNextPath'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/attendance/dashboard'
+  const next = safeNextPath(searchParams.get('next'))
 
   if (code) {
     const supabase = createClient(
