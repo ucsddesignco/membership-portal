@@ -1,7 +1,7 @@
 -- Rules from the Supabase Security Advisor review. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(15);
 
 -- SECURITY DEFINER functions are not callable through /rest/v1/rpc
 select ok(
@@ -22,6 +22,39 @@ select is_empty(
       and (has_function_privilege('anon', p.oid, 'execute')
         or has_function_privilege('authenticated', p.oid, 'execute'))$$,
   'no SECURITY DEFINER function in public is callable by API users');
+
+-- The gbms functions resolve nothing through search_path, and their triggers still work
+select ok(
+  (select proconfig from pg_proc where oid = f::regprocedure) = array['search_path=""'],
+  f || ' has an empty search_path')
+from unnest(array['public.increment_gbms_attended()', 'public.decrement_gbms_attended()']) as f;
+
+insert into auth.users (id, email) values
+  ('10000000-0000-0000-0000-000000000031', 'trigger@ucsd.edu');
+insert into public.profiles (id, email) values
+  ('10000000-0000-0000-0000-000000000031', 'trigger@ucsd.edu');
+insert into public.events (id, slug, name, points) values
+  ('20000000-0000-0000-0000-000000000031', 'trigger-test', 'Trigger Test', 10);
+
+set local role service_role;
+insert into public.checkins (user_id, event_id, points_awarded)
+  values ('10000000-0000-0000-0000-000000000031', '20000000-0000-0000-0000-000000000031', 10);
+select results_eq(
+  $$select gbms_attended from public.profiles where id = '10000000-0000-0000-0000-000000000031'$$,
+  array[1], 'insert trigger still fires');
+delete from public.checkins where user_id = '10000000-0000-0000-0000-000000000031';
+select results_eq(
+  $$select gbms_attended from public.profiles where id = '10000000-0000-0000-0000-000000000031'$$,
+  array[0], 'delete trigger still fires');
+reset role;
+
+-- The event trigger itself is not in the migrations, so attach one to prove the revoke is harmless
+create event trigger test_rls_auto_enable on ddl_command_end
+  execute function public.rls_auto_enable();
+create table public.rls_probe (id int);
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.rls_probe'::regclass),
+  'rls_auto_enable still fires');
 
 select * from finish();
 rollback;
