@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:e2e": "node e2e/checkin.mjs",
     "db:seed:streak": "docker exec -i supabase_db_membership-portal psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/seeds/streak.sql"
   },
   "dependencies": {

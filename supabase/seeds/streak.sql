@@ -2,8 +2,8 @@
 --   supabase db reset && npm run db:seed:streak
 -- `supabase db reset` on its own goes back to the default data.
 --
--- Check in at /attendance/e/streak-test to test. Expected streaks, counting the real
--- streak events from seed.sql too: A = 11 (2x), B = 6 (2x, broken at streak-past-3), C = 1 (1x).
+-- Check in at /attendance/e/streak-test to test. Expected streaks: A = 8 (2x),
+-- B = 3 (1.4x, broken at streak-past-3), C = 1 (1x). Camp DCo Day 2 breaks everyone's earlier run.
 
 -- Events: streak-past-1 is the most recent past streak event.
 
