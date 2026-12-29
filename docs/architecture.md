@@ -32,6 +32,8 @@ Describes what is on `main`. Update it in the PR that changes it.
 - Only emails in `allowed_email_domains` can check in: `ucsd.edu`, plus `test.dev` in local data
 - Members can edit only `id`, `email` and `full_name` on their own profile
 - `events.event_date` is set from `active_start` in San Diego time
+- `SECURITY DEFINER` functions are not executable by API users; the server calls `is_allowed_email` with the secret key
+- `event-thumbnails` is a public bucket: files load by URL, and only admins can list them
 - Sending feedback is worth 20 points. Members can't edit it after sending.
 - Feedback exports for the board: see `README.md`
 - Upcoming rule and points total: `src/lib/events.ts`
