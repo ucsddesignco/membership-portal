@@ -21,6 +21,7 @@ flowchart TD
   events["Events"]
   feedback["Feedback form"]
   menu["Side menu"]
+  admin["Admin (by URL only)"]
 
   landing -->|Continue to Login| signin
   landing -->|Privacy Policy| privacy
@@ -55,6 +56,8 @@ flowchart TD
   feedback -->|menu button| menu
   menu -->|Dashboard link| dashboard
   menu -->|Events link| events
+
+  admin -->|signed out or log out| signin
 ```
 
 ## Screens
@@ -70,7 +73,7 @@ flowchart TD
 | Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; form (submit disabled until the required answers are filled); sending; send error | live |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | live |
 | Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |
-| Admin (placeholder) | page | `/attendance/admin` | `attendance/admin/page.tsx` | Anyone with the URL | Blank; nothing links to it | live |
+| Admin | page | `/attendance/admin` | `attendance/admin/page.tsx` | Member with `is_admin`; nothing links to it, so open it by URL | Loading; not an admin or load error; Overview, Members and Events tabs; event form (new or edit) with save errors; delete refused when the event has check-ins | live |
 
 ## How navigation works
 

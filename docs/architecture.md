@@ -10,8 +10,9 @@ Describes what is on `main`. Update it in the PR that changes it.
 - CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`
 
 ## How it fits together
-- There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in.
+- There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in and parts of the admin page.
 - Check-ins are written only by the Next.js route `POST /api/checkin`. It takes the user from their verified token and uses `SUPABASE_SECRET_KEY`, which bypasses row-level security. The rules are in `src/lib/checkin.ts`.
+- `GET /api/admin` and `DELETE /api/admin/events/[id]` use the same secret key (`src/lib/supabaseAdmin.ts`) and require `profiles.is_admin`, checked in `src/lib/adminRequest.ts`. Adding and editing events goes straight to Supabase under its admin policies.
 - Sign-in is Google through Supabase Auth, returning via `src/app/auth/callback`.
 - Local development can also use an email and password form (`DevPasswordLogin.tsx`).
 - The dashboard and events pages share `src/app/(portal)/PortalShell.tsx`, which does one auth check, keeps both mounted and lets you swipe between them. `portalPages.ts` sets their order and menu links.
@@ -24,7 +25,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 | `/events` | All dated events, newest first, marked attended, upcoming or missed |
 | `/events/[slug]/feedback` | Feedback form for an attended event, once per member |
 | `/attendance/login` | Sign-in |
-| `/attendance/admin` | Placeholder, not built |
+| `/attendance/admin` | Admins see totals and members, and add, edit or delete events |
 
 ## Data
 - Tables used: `profiles`, `events`, `checkins`, `feedback`, `allowed_email_domains`
