@@ -1,11 +1,12 @@
 'use client';
 
-import type { User } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
 import { useEffect, useState } from 'react';
 import ThanksForAttending from './ThanksForAttending';
 import DevPasswordLogin, { isLocalSupabaseDev } from './DevPasswordLogin';
 import { multiplierFor } from '@/lib/streak';
+import { loadCheckin } from '@/lib/checkinLookup';
 
 export default function CheckinButton({
   eventId,
@@ -23,33 +24,32 @@ export default function CheckinButton({
   const [awardedPoints, setAwardedPoints] = useState(0);
   const [bonusPoints, setBonusPoints] = useState(0);
   const [streakCount, setStreakCount] = useState(0);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     async function init() {
       const {
         data: { user },
+        error,
       } = await supabase.auth.getUser();
+      // Other errors mean signed out
+      if (isAuthRetryableFetchError(error)) {
+        setLoadError("We couldn't check your sign-in.");
+        setCheckingAuth(false);
+        return;
+      }
       setUser(user);
 
       if (user) {
         // Check for a real, existing checkin — not just leftover client state
-        await supabase.from('profiles').upsert({
-          id: user.id,
-          email: user.email,
-          full_name: user.user_metadata.full_name ?? user.email,
-        });
-
-        const { data: existing } = await supabase
-          .from('checkins')
-          .select('points_awarded, bonus_points, streak_count')
-          .eq('user_id', user.id)
-          .eq('event_id', eventId)
-          .maybeSingle();
-
-        if (existing) {
-          setAwardedPoints(existing.points_awarded);
-          setBonusPoints(existing.bonus_points);
-          setStreakCount(existing.streak_count);
+        const result = await loadCheckin(supabase, user, eventId);
+        if (result.state === 'failed') {
+          setLoadError(result.message);
+        } else if (result.state === 'done') {
+          setAwardedPoints(result.points);
+          setBonusPoints(result.bonus);
+          setStreakCount(result.streak);
           setStatus('done');
         }
       }
@@ -58,9 +58,16 @@ export default function CheckinButton({
     }
 
     init();
-  }, [eventId]);
+  }, [eventId, attempt]);
+
+  function retryLoad() {
+    setLoadError('');
+    setCheckingAuth(true);
+    setAttempt((n) => n + 1);
+  }
 
   async function handleGoogleLogin() {
+    // eslint-disable-next-line local/no-unchecked-supabase-error -- always returns a null error: it only builds a URL and navigates
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -78,7 +85,10 @@ export default function CheckinButton({
     try {
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
+      // Without a session the server answers "Please sign in again"
+      if (isAuthRetryableFetchError(sessionError)) throw sessionError;
       const response = await fetch('/api/checkin', {
         method: 'POST',
         headers: {
@@ -107,6 +117,19 @@ export default function CheckinButton({
 
   if (checkingAuth)
     return <p className="flex items-center justify-center">Loading...</p>;
+
+  if (loadError)
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <p role="alert" className="text-center">{loadError}</p>
+        <button
+          onClick={retryLoad}
+          className="flex w-full items-center justify-center bg-white py-4 text-sm text-black hover:bg-neutral-200"
+        >
+          Try again
+        </button>
+      </div>
+    );
 
   if (status === 'done')
     return (

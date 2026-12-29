@@ -5,6 +5,7 @@ import Footer from '../attendance/Footer'
 
 export default function AttendanceLoginPage() {
   async function handleGoogleLogin() {
+    // eslint-disable-next-line local/no-unchecked-supabase-error -- always returns a null error: it only builds a URL and navigates
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

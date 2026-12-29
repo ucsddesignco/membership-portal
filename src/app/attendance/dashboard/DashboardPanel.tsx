@@ -47,6 +47,7 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
 
       setFullName(firstName)
 
+      // eslint-disable-next-line local/no-unchecked-supabase-error -- best effort: the totals don't need it, and check-in saves it again
       await supabase.from('profiles').upsert({
         id: signedInUser.id,
         email: signedInUser.email,
