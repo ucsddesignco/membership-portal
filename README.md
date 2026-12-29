@@ -143,6 +143,23 @@ supabase test db
 
 The tests are in `supabase/tests/database/`. Add one when you add or change a policy.
 
+## Deploying
+
+The site is hosted on Netlify as the `dco-attendance` project and is live at https://attendance.designatucsd.com. Build settings and environment variables are set in Netlify, not in this repo.
+
+- **Pull requests:** Netlify builds a preview of each one and comments the link on it.
+- **Production:** merging to `main` deploys the live site. Don't push to `main` directly.
+
+> **Previews use the production database.** Anything you save on a preview is real data. Test check-ins and other writes locally instead.
+
+Merging does **not** apply database migrations. If your pull request adds one:
+
+1. Say in the pull request whether it must be applied before or after the code deploys. Apply it before if the new code needs it, and after if it would break the code that is live now.
+2. Ask the dev lead to apply it to production.
+3. After the deploy and the migration are both done, check the change on the live site.
+
+For an example of a rollout in a set order, see [`docs/decisions/2026-12-28-server-check-in.md`](docs/decisions/2026-12-28-server-check-in.md).
+
 ## Stopping and troubleshooting
 
 ```bash
