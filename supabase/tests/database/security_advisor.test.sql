@@ -1,7 +1,7 @@
 -- Rules from the Supabase Security Advisor review. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(20);
 
 -- SECURITY DEFINER functions are not callable through /rest/v1/rpc
 select ok(
@@ -63,6 +63,31 @@ select is_empty(
 select matches(
   obj_description('public.allowed_email_domains'::regclass), 'no policies on purpose',
   'the deny-all is documented on the table');
+
+-- Thumbnails are served by public URL, so only admins need to read the object rows
+insert into auth.users (id, email) values
+  ('10000000-0000-0000-0000-000000000032', 'thumbs-admin@ucsd.edu');
+insert into public.profiles (id, email, is_admin) values
+  ('10000000-0000-0000-0000-000000000032', 'thumbs-admin@ucsd.edu', true);
+insert into storage.objects (bucket_id, name) values ('event-thumbnails', 'advisor-test.png');
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is_empty(
+  $$select name from storage.objects where bucket_id = 'event-thumbnails'$$,
+  'signed-out users cannot list thumbnails');
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-0000-0000-000000000031","role":"authenticated"}', true);
+select is_empty(
+  $$select name from storage.objects where bucket_id = 'event-thumbnails'$$,
+  'members cannot list thumbnails');
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-0000-0000-000000000032","role":"authenticated"}', true);
+select isnt_empty(
+  $$select name from storage.objects where bucket_id = 'event-thumbnails' and name = 'advisor-test.png'$$,
+  'admins can still read thumbnails, which overwriting needs');
+reset role;
 
 select * from finish();
 rollback;
