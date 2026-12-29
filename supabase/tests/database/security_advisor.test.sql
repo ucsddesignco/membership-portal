@@ -1,7 +1,7 @@
 -- Rules from the Supabase Security Advisor review. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 -- SECURITY DEFINER functions are not callable through /rest/v1/rpc
 select ok(
@@ -55,6 +55,14 @@ create table public.rls_probe (id int);
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.rls_probe'::regclass),
   'rls_auto_enable still fires');
+
+-- Deny-all on purpose: only is_allowed_email and the server read this table
+select is_empty(
+  $$select policyname from pg_policies where schemaname = 'public' and tablename = 'allowed_email_domains'$$,
+  'allowed_email_domains has no policies');
+select matches(
+  obj_description('public.allowed_email_domains'::regclass), 'no policies on purpose',
+  'the deny-all is documented on the table');
 
 select * from finish();
 rollback;
