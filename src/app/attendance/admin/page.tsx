@@ -1,5 +1,6 @@
 'use client';
 
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
@@ -28,7 +29,10 @@ const emptyForm: EventForm = {
 async function adminFetch(path: string, method = 'GET') {
   const {
     data: { session },
+    error,
   } = await supabase.auth.getSession();
+  // Other errors mean signed out
+  if (isAuthRetryableFetchError(error)) throw new Error('Could not reach the server.');
   if (!session) return null;
   const response = await fetch(path, {
     method,
@@ -72,7 +76,9 @@ export default function AdminPage() {
   }, [load]);
 
   async function logOut() {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    // A failed sign-out keeps the session, so don't look signed out
+    if (error) return setError('Could not log out. Please try again.');
     router.push('/attendance/login');
   }
 

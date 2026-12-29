@@ -65,15 +65,16 @@ export default function PortalShell({ children }: { children: React.ReactNode })
   // One auth check for both pages, so they can't both redirect or sign out
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user }, error } = await supabase.auth.getUser()
 
-      if (!user) {
+      if (error || !user) {
         router.push('/attendance/login')
         return
       }
 
       // Seeded local users use @test.dev emails
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
+        // eslint-disable-next-line local/no-unchecked-supabase-error -- best effort: the redirect happens either way
         await supabase.auth.signOut()
         router.push('/attendance/login')
         return

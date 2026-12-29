@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import type { User } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js'
+import { loadFeedbackAccess } from '@/lib/feedbackAccess'
 import { FEEDBACK_POINTS, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
 import { isLocalSupabaseDev } from '../../../attendance/e/[slug]/DevPasswordLogin'
@@ -24,6 +25,8 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
   const [user, setUser] = useState<User | null>(null)
   // Points from the check-in, shown in the header
   const [earned, setEarned] = useState<number | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   const [rating, setRating] = useState(0)
   const [liked, setLiked] = useState('')
@@ -34,7 +37,13 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
 
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user }, error } = await supabase.auth.getUser()
+
+      // Other errors mean signed out
+      if (isAuthRetryableFetchError(error)) {
+        setLoadFailed(true)
+        return
+      }
 
       if (!user) {
         router.push('/attendance/login')
@@ -43,38 +52,30 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
 
       // Seeded local users use @test.dev emails
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
+        // eslint-disable-next-line local/no-unchecked-supabase-error -- best effort: the redirect happens either way
         await supabase.auth.signOut()
         router.push('/attendance/login')
         return
       }
 
-      const [{ data: checkin }, { data: feedback }] = await Promise.all([
-        supabase
-          .from('checkins')
-          .select('points_awarded, bonus_points')
-          .eq('user_id', user.id)
-          .eq('event_id', event.id)
-          .maybeSingle(),
-        supabase
-          .from('feedback')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('event_id', event.id)
-          .maybeSingle(),
-      ])
+      const access = await loadFeedbackAccess(supabase, user.id, event.id)
 
-      // Only attendees can leave feedback, and only once
-      if (!checkin || feedback) {
+      if (access.state === 'failed') {
+        setLoadFailed(true)
+        return
+      }
+
+      if (access.state === 'closed') {
         router.replace('/events')
         return
       }
 
       setUser(user)
-      setEarned(checkin.points_awarded + checkin.bonus_points)
+      setEarned(access.earned)
     }
 
     init()
-  }, [event.id, router])
+  }, [event.id, router, attempt])
 
   const complete = rating > 0 && liked.trim() !== '' && improve.trim() !== '' && wouldReturn !== null
 
@@ -102,6 +103,24 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
     } else {
       setStatus('error')
     }
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <p role="alert" className="text-xs">Couldn&apos;t load the feedback form.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoadFailed(false)
+            setAttempt((n) => n + 1)
+          }}
+          className="w-full cursor-pointer bg-white py-4 text-[13px] text-black hover:bg-neutral-200"
+        >
+          Try again
+        </button>
+      </div>
+    )
   }
 
   if (earned === null) {
