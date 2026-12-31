@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { safeNextPath } from './safeNextPath'
 
-const DEFAULT = '/attendance/dashboard'
+const DEFAULT = '/dashboard'
 const SITE = 'https://portal.example'
 
 /** Reads `next` the way the callback route does, so percent-encoding is decoded once. */
 const fromQuery = (query: string) => new URL(`${SITE}/auth/callback?${query}`).searchParams.get('next')
 
 describe('safeNextPath', () => {
-  it.each(['/attendance/dashboard', '/attendance/e/streak-test', '/attendance/events?tab=past&x=1', '/attendance/events#top'])(
+  it.each(['/dashboard', '/e/streak-test', '/events?tab=past&x=1', '/events#top'])(
     'keeps %j',
     (next) => expect(safeNextPath(next)).toBe(next),
   )

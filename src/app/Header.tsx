@@ -131,7 +131,7 @@ export default function Header() {
           className={`flex h-full touch-none flex-col items-start gap-5 border-l border-white bg-black px-[30px] pt-[30px] font-plak text-[24px] leading-[35px] font-bold text-white transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? 'translate-x-0' : 'translate-x-full'}`}
         >
           {PORTAL_PAGES.map(({ href, label }) => {
-            // The feedback page sits under /attendance/events, so Events shows as current there
+            // The feedback page sits under /events, so Events shows as current there
             const current = pathname === href || pathname.startsWith(`${href}/`)
             return (
               <Link

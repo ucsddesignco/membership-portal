@@ -47,7 +47,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('dialog', d => d.accept());
 const signIn = async email => {
-  await page.goto(APP + '/attendance/login');
+  await page.goto(APP + '/login');
   await page.getByPlaceholder('email').fill(email);
   await page.getByPlaceholder('password').fill('password123');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -58,22 +58,22 @@ const tab = name => page.getByRole('button', { name, exact: true }).click();
 const row = name => page.getByTestId('event').filter({ hasText: name });
 const fill = async values => { for (const [label, v] of Object.entries(values)) await page.getByLabel(label).fill(v); };
 
-await page.goto(APP + '/attendance/admin');
-await page.waitForURL('**/attendance/login');
+await page.goto(APP + '/admin');
+await page.waitForURL('**/login');
 ok(true, 'signed out redirects');
 
 // Members can edit their own profile email, so admins must see the sign-in email
 await rest('/rest/v1/profiles?id=eq.00000000-0000-0000-0000-0000000000c3', { key: anon, token: await tokenFor('c@test.dev'), method: 'PATCH', body: { email: 'fake@ucsd.edu' } });
 
 await signIn('b@test.dev');
-await page.goto(APP + '/attendance/admin');
+await page.goto(APP + '/admin');
 await page.getByText('Admins only.').waitFor();
 ok(!(await page.locator('body').innerText()).includes('@test.dev'), 'member sees no data');
 await tab('log out');
 await page.waitForURL('**/login');
 
 await signIn('a@test.dev');
-await page.goto(APP + '/attendance/admin');
+await page.goto(APP + '/admin');
 await page.getByText('total members').waitFor();
 await page.screenshot({ path: SHOTS + '/admin-overview.png' });
 await tab('members');

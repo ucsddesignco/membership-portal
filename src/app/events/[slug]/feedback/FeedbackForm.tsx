@@ -47,7 +47,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       }
 
       if (!user) {
-        router.push('/attendance/login')
+        router.push('/login')
         return
       }
 
@@ -55,7 +55,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
         // eslint-disable-next-line local/no-unchecked-supabase-error -- best effort: the redirect happens either way
         await supabase.auth.signOut()
-        router.push('/attendance/login')
+        router.push('/login')
         return
       }
 
@@ -67,7 +67,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       }
 
       if (access.state === 'closed') {
-        router.replace('/attendance/events')
+        router.replace('/events')
         return
       }
 
@@ -97,10 +97,10 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
 
     if (!error) {
       setPendingReward(FEEDBACK_POINTS)
-      router.replace('/attendance/dashboard')
+      router.replace('/dashboard')
     } else if (error.code === '23505') {
       // Already submitted, e.g. from another tab
-      router.replace('/attendance/events')
+      router.replace('/events')
     } else {
       setStatus('error')
     }

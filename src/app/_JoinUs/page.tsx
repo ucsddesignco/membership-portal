@@ -10,7 +10,7 @@ export const JoinUs = () => {
              </p>
 
              <div className="flex gap-3 mt-5">
-                <Link href="/LogIn" className="bg-white px-[2rem] py-[1rem] text-black">log in</Link>
+                <Link href="/login" className="bg-white px-[2rem] py-[1rem] text-black">log in</Link>
                 <Link href="/SignUp" className="bg-white px-[2rem] py-[1rem] text-black">sign up</Link>
              </div>
         </section>

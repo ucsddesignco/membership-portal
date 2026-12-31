@@ -65,7 +65,7 @@ export default function AdminPage() {
       adminFetch('/api/admin').then(
         (result) => {
           if (result) setData(result);
-          else router.push('/attendance/login');
+          else router.push('/login');
         },
         (e) => setError(messageOf(e)),
       ),
@@ -80,7 +80,7 @@ export default function AdminPage() {
     const { error } = await supabase.auth.signOut();
     // A failed sign-out keeps the session, so don't look signed out
     if (error) return setError('Could not log out. Please try again.');
-    router.push('/attendance/login');
+    router.push('/login');
   }
 
   // Adding and editing run as the signed-in admin, under the database's own admin rules
@@ -213,7 +213,7 @@ export default function AdminPage() {
                   <label style={labelStyle}>event name
                     <input value={editing.form.name} onChange={(e) => setField({ name: e.target.value })} style={inputStyle} />
                   </label>
-                  <label style={labelStyle}>link name (/attendance/e/...)
+                  <label style={labelStyle}>link name (/e/...)
                     <input value={editing.form.slug} disabled={editing.id !== null} onChange={(e) => setField({ slug: e.target.value })} style={inputStyle} />
                   </label>
                   <label style={labelStyle}>starts
@@ -253,7 +253,7 @@ export default function AdminPage() {
                   <div className="min-w-0 break-words">
                     <div style={{ fontSize: 16, marginBottom: 6 }}>{event.name}</div>
                     <div style={{ fontSize: 12, color: '#888', letterSpacing: '0.06em' }}>
-                      {date(event.active_start)} · {event.points} points · /attendance/e/{event.slug}
+                      {date(event.active_start)} · {event.points} points · /e/{event.slug}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-4 md:gap-6">

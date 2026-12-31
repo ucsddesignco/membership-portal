@@ -53,7 +53,7 @@ The server uses `SUPABASE_SECRET_KEY` to record check-ins. It bypasses all datab
 pnpm dev
 ```
 
-Open http://localhost:3000/attendance/login and sign in as `a@test.dev` (see below).
+Open http://localhost:3000/login and sign in as `a@test.dev` (see below).
 
 ## Testing check-ins
 
@@ -75,10 +75,10 @@ The app has no sign-out button, so use a separate private window for each accoun
 
 Things to check:
 
-- **Check in:** open `/attendance/e/streak-test`, sign in and click **Check in**.
+- **Check in:** open `/e/streak-test`, sign in and click **Check in**.
 - **It persists:** reload. The result should still show.
-- **Ended event:** as `c@test.dev`, check in at `/attendance/e/streak-past-1`. You should see "This event has ended."
-- **Totals:** after signing in, open `/attendance/dashboard`.
+- **Ended event:** as `c@test.dev`, check in at `/e/streak-past-1`. You should see "This event has ended."
+- **Totals:** after signing in, open `/dashboard`.
 
 `streak-test` stays open for 2 hours after the fixtures are loaded. To reopen it and clear your check-ins:
 

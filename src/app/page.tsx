@@ -28,7 +28,7 @@ export default function HomePage() {
         </p>
 
         <Link
-          href="/attendance/login"
+          href="/login"
           className="mt-8 flex w-full items-center justify-center bg-white py-4 text-sm text-black hover:bg-neutral-200"
         >
           Continue to Login

@@ -37,7 +37,7 @@ const tokenFor = async email => (await rest('/auth/v1/token?grant_type=password'
     page.errors = [];
     page.on('console', m => m.type() === 'error' && page.errors.push(m.text().slice(0, 160) + ' ' + (m.location().url || '').slice(0, 100)));
     page.on('pageerror', e => page.errors.push(e.message.slice(0, 160)));
-    await page.goto(`${APP}/attendance/e/${slug}`);
+    await page.goto(`${APP}/e/${slug}`);
     if (email) {
       await page.getByPlaceholder('email').fill(email);
       await page.getByPlaceholder('password').fill('password123');
@@ -54,8 +54,8 @@ const tokenFor = async email => (await rest('/auth/v1/token?grant_type=password'
     await p.getByRole('button', { name: 'Sign in with UCSD Account' }).waitFor();
     ok(await p.getByPlaceholder('email').isVisible(), 'local form');
     ok(!p.errors.length, 'signed-out console', p.errors);
-    await p.goto(APP + '/attendance/dashboard');
-    await p.waitForURL('**/attendance/login');
+    await p.goto(APP + '/dashboard');
+    await p.waitForURL('**/login');
   });
   await step('api input', async () => {
     const t = await tokenFor('c@test.dev');
