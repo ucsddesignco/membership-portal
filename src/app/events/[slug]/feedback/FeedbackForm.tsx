@@ -7,6 +7,7 @@ import { loadFeedbackAccess } from '@/lib/feedbackAccess'
 import { FEEDBACK_POINTS, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
 import { isLocalSupabaseDev } from '../../../attendance/e/[slug]/DevPasswordLogin'
+import CategoryBadge from '../../CategoryBadge'
 import RatingInput from './RatingInput'
 
 type FeedbackEvent = {
@@ -138,11 +139,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
         />
         <div className="flex min-h-[164px] min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-col items-start gap-2">
-            {event.category && (
-              <span className="flex h-[14px] items-center border-[0.882px] border-white px-2 text-[8.815px] leading-[12.342px]">
-                {event.category}
-              </span>
-            )}
+            <CategoryBadge category={event.category} />
             <h1 className="font-plak text-[20px] leading-none font-bold">{event.name}</h1>
           </div>
           <div className="flex flex-col gap-2">

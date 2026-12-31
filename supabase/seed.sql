@@ -104,9 +104,8 @@ set streak_count = runs.streak,
 from runs
 where runs.id = c.id;
 
-update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26');
+update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26', 'camp-dco-day1-26', 'camp-dco-day2-26');
 update public.events set category = 'Social' where slug = 'slime-social-26';
-update public.events set category = 'Workshop' where slug in ('camp-dco-day1-26', 'camp-dco-day2-26');
 
 -- A already sent feedback for Intro to Design, so the Sent state shows without submitting
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUpcoming, totalPoints } from "./events";
+import { badgeLabel, isUpcoming, totalPoints } from "./events";
 
 const today = "2026-12-25";
 const now = new Date("2026-12-25T20:00:00Z");
@@ -45,5 +45,17 @@ describe("totalPoints", () => {
 
   it("is 0 with nothing recorded", () => {
     expect(totalPoints([], [])).toBe(0);
+  });
+});
+
+describe("badgeLabel", () => {
+  it("matches a known category however it was typed", () => {
+    expect(badgeLabel("GBM")).toBe("GBM");
+    expect(badgeLabel(" social ")).toBe("Social");
+  });
+
+  it("is null for any other category and none", () => {
+    expect(badgeLabel("Workshop")).toBeNull();
+    expect(badgeLabel(null)).toBeNull();
   });
 });

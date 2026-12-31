@@ -6,6 +6,7 @@ import { isUpcoming } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
 import { CheckIcon, ChevronIcon } from '../icons'
+import CategoryBadge from './CategoryBadge'
 
 type EventItem = {
   id: string
@@ -14,6 +15,7 @@ type EventItem = {
   thumbnail_url: string | null
   event_date: string // YYYY-MM-DD
   description: string | null
+  category: string | null
   attended: boolean
   upcoming: boolean // not attended, and in the future or still open for check-in
   earned: number
@@ -48,7 +50,7 @@ function EventList({ user, active }: PortalPanelProps) {
       const [eventRows, checkins, feedback] = await Promise.all([
         supabase
           .from('events')
-          .select('id, slug, name, thumbnail_url, event_date, active_end, description')
+          .select('id, slug, name, thumbnail_url, event_date, active_end, description, category')
           // An event with no date can't be placed in the list
           .not('event_date', 'is', null)
           .order('event_date', { ascending: false }),
@@ -153,10 +155,11 @@ function EventRow({
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-5 text-left"
+          className="flex min-w-0 flex-1 cursor-pointer items-start gap-4 text-left"
         >
-          <span className="flex w-7 shrink-0 flex-col items-center gap-[2px] text-center leading-[14px]">
-            <span className="text-[12px] text-white/70">{month}</span>
+          {/* The month's smaller text sits lower in its line, so nudge it up to meet the top of the title */}
+          <span className="-mt-[1.25px] flex w-7 shrink-0 flex-col items-center gap-[2px] text-center leading-[14px]">
+            <span className={`text-[12px] ${text}`}>{month}</span>
             <span className={`text-[18px] ${text}`}>{day}</span>
           </span>
 
@@ -209,9 +212,10 @@ function EventRow({
                 className="block h-[163px] w-[131px] shrink-0 border border-white object-cover"
               />
             )}
-            {event.description && (
-              <p className={`min-w-0 flex-1 text-[12px] leading-normal ${text}`}>{event.description}</p>
-            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <CategoryBadge category={event.category} />
+              {event.description && <p className={`text-[12px] leading-normal ${text}`}>{event.description}</p>}
+            </div>
           </div>
         </div>
       </div>
