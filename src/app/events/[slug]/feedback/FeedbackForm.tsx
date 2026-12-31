@@ -139,7 +139,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
         />
         <div className="flex min-h-[164px] min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-col items-start gap-2">
-            <CategoryBadge category={event.category} />
+            <CategoryBadge category={event.category} dimmed={false} />
             <h1 className="font-plak text-[20px] leading-none font-bold">{event.name}</h1>
           </div>
           <div className="flex flex-col gap-2">

@@ -213,7 +213,7 @@ function EventRow({
               />
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <CategoryBadge category={event.category} />
+              <CategoryBadge category={event.category} dimmed={!event.attended} />
               {event.description && <p className={`text-[12px] leading-normal ${text}`}>{event.description}</p>}
             </div>
           </div>
