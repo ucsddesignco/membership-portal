@@ -8,7 +8,7 @@ const SITE = 'https://portal.example'
 const fromQuery = (query: string) => new URL(`${SITE}/auth/callback?${query}`).searchParams.get('next')
 
 describe('safeNextPath', () => {
-  it.each(['/attendance/dashboard', '/attendance/e/streak-test', '/events?tab=past&x=1', '/events#top'])(
+  it.each(['/attendance/dashboard', '/attendance/e/streak-test', '/attendance/events?tab=past&x=1', '/attendance/events#top'])(
     'keeps %j',
     (next) => expect(safeNextPath(next)).toBe(next),
   )

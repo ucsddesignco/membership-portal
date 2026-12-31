@@ -6,7 +6,7 @@ import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js'
 import { loadFeedbackAccess } from '@/lib/feedbackAccess'
 import { FEEDBACK_POINTS, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
-import { isLocalSupabaseDev } from '../../../attendance/e/[slug]/DevPasswordLogin'
+import { isLocalSupabaseDev } from '../../../e/[slug]/DevPasswordLogin'
 import CategoryBadge from '../../CategoryBadge'
 import RatingInput from './RatingInput'
 
@@ -67,7 +67,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       }
 
       if (access.state === 'closed') {
-        router.replace('/events')
+        router.replace('/attendance/events')
         return
       }
 
@@ -100,7 +100,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
       router.replace('/attendance/dashboard')
     } else if (error.code === '23505') {
       // Already submitted, e.g. from another tab
-      router.replace('/events')
+      router.replace('/attendance/events')
     } else {
       setStatus('error')
     }
