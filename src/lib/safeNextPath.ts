@@ -1,4 +1,4 @@
-const DEFAULT_PATH = '/attendance/dashboard'
+const DEFAULT_PATH = '/dashboard'
 // Only used to resolve relative paths; never appears in the result
 const BASE = 'http://base.invalid'
 

@@ -159,7 +159,7 @@ export default function ThanksForAttending({
 
           {/* Space stays reserved; fades in once the final count-up finishes */}
           <button
-            onClick={() => router.push("/attendance/dashboard")}
+            onClick={() => router.push("/dashboard")}
             disabled={phase !== "done"}
             aria-hidden={phase !== "done"}
             className={`w-full bg-white py-4 text-sm text-black transition-opacity duration-[400ms] hover:bg-neutral-200 motion-reduce:transition-none ${phase === "done" ? "opacity-100" : "pointer-events-none opacity-0"}`}

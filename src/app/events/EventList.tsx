@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { isUpcoming } from '@/lib/events'
 import { supabase } from '@/lib/supabaseClient'
-import type { PortalPanelProps } from '../../(portal)/portalPages'
-import { CheckIcon, ChevronIcon } from '../../icons'
+import type { PortalPanelProps } from '../(portal)/portalPages'
+import { CheckIcon, ChevronIcon } from '../icons'
 import CategoryBadge from './CategoryBadge'
 
 type EventItem = {
@@ -188,7 +188,7 @@ function EventRow({
 
         {event.attended && !event.feedbackSent && (
           <Link
-            href={`/attendance/events/${event.slug}/feedback`}
+            href={`/events/${event.slug}/feedback`}
             className="flex h-[30px] shrink-0 items-center justify-center bg-white px-3 text-[13px] leading-none text-black hover:bg-neutral-200"
           >
             Feedback

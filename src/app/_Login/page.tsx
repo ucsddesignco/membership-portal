@@ -1,7 +1,7 @@
 'use client'
 
 import { supabase } from '@/lib/supabaseClient'
-import Footer from '../attendance/Footer'
+import Footer from '../Footer'
 
 export default function AttendanceLoginPage() {
   async function handleGoogleLogin() {
@@ -9,7 +9,7 @@ export default function AttendanceLoginPage() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/attendance/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
         queryParams: {
           hd: 'ucsd.edu',
         },

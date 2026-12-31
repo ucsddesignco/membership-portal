@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
-import { isLocalSupabaseDev } from '../attendance/e/[slug]/DevPasswordLogin'
+import { isLocalSupabaseDev } from '../e/[slug]/DevPasswordLogin'
 import Header from '../Header'
 import PageIndicator from './PageIndicator'
 import { PORTAL_PAGES } from './portalPages'
@@ -68,7 +68,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       const { data: { user }, error } = await supabase.auth.getUser()
 
       if (error || !user) {
-        router.push('/attendance/login')
+        router.push('/login')
         return
       }
 
@@ -76,7 +76,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       if (!isLocalSupabaseDev && !user.email?.endsWith('@ucsd.edu')) {
         // eslint-disable-next-line local/no-unchecked-supabase-error -- best effort: the redirect happens either way
         await supabase.auth.signOut()
-        router.push('/attendance/login')
+        router.push('/login')
         return
       }
 

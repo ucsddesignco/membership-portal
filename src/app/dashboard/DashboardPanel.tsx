@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { totalPoints as sumPoints } from '@/lib/events'
 import { pendingReward, rewardStartX, setPendingReward } from '@/lib/feedbackReward'
 import { supabase } from '@/lib/supabaseClient'
-import type { PortalPanelProps } from '../../(portal)/portalPages'
+import type { PortalPanelProps } from '../(portal)/portalPages'
 import Footer from '../Footer'
 
 // Keep in step with the reward-yank animation in globals.css

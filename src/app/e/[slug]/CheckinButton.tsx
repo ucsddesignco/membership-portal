@@ -71,7 +71,7 @@ export default function CheckinButton({
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/attendance/e/${eventSlug}`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/e/${eventSlug}`,
         queryParams: { hd: 'ucsd.edu' },
       },
     });

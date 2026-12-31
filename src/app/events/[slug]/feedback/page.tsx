@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
-import Header from '../../../../Header'
-import { BackIcon } from '../../../../icons'
+import Header from '../../../Header'
+import { BackIcon } from '../../../icons'
 import FeedbackForm from './FeedbackForm'
 
 const supabase = createClient(
@@ -26,7 +26,7 @@ export default async function FeedbackPage({
     <main className="min-h-dvh bg-black font-nb text-white">
       <Header />
       <div data-menu-dims className="mx-auto flex w-full max-w-[329px] flex-col gap-5 pt-5 pb-8">
-        <Link href="/attendance/events" className="flex items-center gap-2 self-start py-[10px] text-[12px] leading-[14px]">
+        <Link href="/events" className="flex items-center gap-2 self-start py-[10px] text-[12px] leading-[14px]">
           <BackIcon className="block" />
           Back
         </Link>

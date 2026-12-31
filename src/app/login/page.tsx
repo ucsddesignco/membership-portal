@@ -10,7 +10,7 @@ export default function AttendanceLoginPage() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/attendance/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
         queryParams: {
           hd: 'ucsd.edu',
         },
@@ -48,7 +48,7 @@ export default function AttendanceLoginPage() {
             Sign in with UCSD Google Account
           </button>
 
-          {isLocalSupabaseDev && <DevPasswordLogin redirectTo="/attendance/dashboard" />}
+          {isLocalSupabaseDev && <DevPasswordLogin redirectTo="/dashboard" />}
 
           <p className="mt-6 max-w-[220px] text-xs leading-relaxed text-white/60">
             Scanning in for an event? Use the QR code at the event instead.
