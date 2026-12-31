@@ -51,6 +51,8 @@ function EventList({ user, active }: PortalPanelProps) {
         supabase
           .from('events')
           .select('id, slug, name, thumbnail_url, event_date, active_end, description, category')
+          // Admins can read drafts, but this is the members' list
+          .eq('is_public', true)
           // An event with no date can't be placed in the list
           .not('event_date', 'is', null)
           .order('event_date', { ascending: false }),

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('..', import.meta.url));
 const SHOTS = R + 'e2e/screenshots';
 const env = Object.fromEntries(fs.readFileSync(R + '.env.local', 'utf8').split('\n').filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/"/g, '')]));
-const SB = env.NEXT_PUBLIC_SUPABASE_URL, APP = 'http://localhost:3000';
+const SB = env.NEXT_PUBLIC_SUPABASE_URL, APP = process.env.APP ?? 'http://localhost:3000';
 if (!['127.0.0.1', 'localhost'].includes(new URL(SB).hostname)) throw new Error('not local');
 const anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY, secret = env.SUPABASE_SECRET_KEY;
 let fails = 0, n = 0;
@@ -45,7 +45,6 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('dialog', d => d.accept());
 const signIn = async email => {
   await page.goto(APP + '/login');
   await page.getByPlaceholder('email').fill(email);
@@ -67,14 +66,13 @@ await rest('/rest/v1/profiles?id=eq.00000000-0000-0000-0000-0000000000c3', { key
 
 await signIn('b@test.dev');
 await page.goto(APP + '/admin');
-await page.getByText('Admins only.').waitFor();
-ok(!(await page.locator('body').innerText()).includes('@test.dev'), 'member sees no data');
-await tab('log out');
-await page.waitForURL('**/login');
+await page.waitForURL('**/dashboard');
+ok(true, 'member is sent to the dashboard');
+await page.evaluate(() => localStorage.clear());
 
 await signIn('a@test.dev');
 await page.goto(APP + '/admin');
-await page.getByText('total members').waitFor();
+await page.getByTestId('panel').waitFor();
 await page.screenshot({ path: SHOTS + '/admin-overview.png' });
 await tab('members');
 await page.getByTestId('member').first().waitFor();
@@ -84,37 +82,97 @@ ok(/a@test\.dev\s+Admin\s+11\s+1580/.test(members[0]), 'member A totals', member
 await page.getByLabel('search members').fill('c@test');
 ok(await page.getByTestId('member').count() === 1, 'search finds the sign-in email');
 await page.getByLabel('search members').fill('');
+const shown = () => page.getByTestId('member').count();
+const pick = (label, value) => page.getByLabel(label, { exact: true }).selectOption(value);
+for (const [label, value] of [['attendance', 'never'], ['attendance', 'once'], ['attendance', 'repeat'], ['activity', 'recent'], ['activity', 'inactive'], ['role', 'admin'], ['role', 'member']]) {
+  await pick(label, value);
+  const rows = await page.getByTestId('member').allInnerTexts();
+  const status = await page.getByRole('status').innerText();
+  ok(status === `${rows.length} of 3 members`, `filter ${label}=${value}`, status);
+  if (label === 'role') ok(rows.every((r) => r.includes(value === 'admin' ? 'Admin' : 'Member')), 'rows match the role', rows);
+  await pick(label, '');
+}
+await pick('event', { index: 1 });
+ok(await shown() > 0, 'event filter lists who attended');
+await page.getByRole('button', { name: 'clear filters' }).click();
+ok(await shown() === 3, 'clearing shows everyone');
+await pick('quarter joined', { index: 1 });
+ok(await shown() > 0, 'quarter joined filter');
+await pick('quarter joined', '');
+await pick('sort', 'name');
+const names = (await page.getByTestId('member').allInnerTexts()).map((r) => r.split('\n')[0].split('\t')[0]);
+ok(names.join() === [...names].sort((a, b) => a.localeCompare(b)).join(), 'sorts by name', names);
+await pick('sort', '');
+const firsts = [];
+for (const label of ['attendance', 'activity', 'event', 'quarter joined', 'role', 'sort']) {
+  firsts.push(await page.getByLabel(label, { exact: true }).locator('option').first().innerText());
+}
+ok(firsts.join() === 'attendance,activity,event,quarter joined,role,sort', 'default filter names', firsts);
 await page.screenshot({ path: SHOTS + '/admin-members.png' });
 
+await tab('overview');
+// The four tiles switch one fixed-size panel
+const panel = page.getByTestId('panel');
+const sizes = new Set();
+for (const scale of ['quarter', 'year', 'all']) {
+  await page.getByRole('group', { name: 'time span' }).getByRole('button', { name: scale }).click();
+  for (const tile of ['total members', 'active in last 30 days', 'total events', 'retention rate']) {
+    await page.locator('button[aria-pressed]').filter({ hasText: tile }).click();
+    const { width, height } = await panel.boundingBox();
+    sizes.add(`${Math.round(width)}x${Math.round(height)}`);
+    if (tile !== 'total events') ok(await page.getByTestId('chart').count() === 1, `${scale} ${tile} draws a chart`);
+    if (scale === 'quarter') await page.screenshot({ path: `${SHOTS}/admin-overview-${tile.replaceAll(' ', '-')}.png` });
+  }
+}
+ok(sizes.size === 1, 'panel never resizes', [...sizes]);
+await page.getByRole('group', { name: 'time span' }).getByRole('button', { name: 'quarter' }).click();
+// Feedback reaches admins without saying who sent it
+const full = await api('/api/admin', admin);
+ok(full.data.feedback.length > 0 && full.data.feedback.every(f => !('userId' in f) && !('user_id' in f)), 'feedback has no sender');
+ok((await api(`/api/admin/events/${events['streak-past-1']}`, admin, 'DELETE')).status === 409, 'server keeps events with check-ins');
+
 await tab('events');
+await page.getByTestId('event').first().waitFor();
 ok(await page.getByTestId('event').count() === 14, 'fourteen events');
 ok((await row('Streak Past 1').innerText()).includes('2 checked in'), 'attendee count');
+ok(await page.getByRole('button', { name: 'delete', exact: true }).count() === 0, 'no delete on the list');
 await tab('+ new event');
 await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T18:10', points: '50', category: 'Social', description: 'Made in a test' });
+await page.getByText('public', { exact: true }).click();
 await tab('save');
 await page.getByText('at least 30 minutes').waitFor();
 ok(true, 'short event refused');
 await fill({ ends: '2027-01-10T20:00' });
 await tab('save');
+await tab('yes, make public');
 await row('Admin Made').waitFor();
-await page.reload(); await tab('events');
+await page.reload();
 await row('Admin Made').waitFor();
 ok((await row('Admin Made').innerText()).includes('50 points'), 'added event persists');
 const made = (await rest('/rest/v1/events?slug=eq.admin-made')).data[0];
 ok(made.event_date === '2027-01-10' && made.category === 'Social' && made.description === 'Made in a test' && made.thumbnail_url === null, 'event details saved', made);
 
-await row('Admin Made').getByRole('button', { name: 'edit' }).click();
+// An event in a later quarter can be stepped to
+await tab('overview');
+const period = await page.getByTestId('period').innerText();
+await page.getByRole('button', { name: 'next period' }).click();
+ok(period !== 'Winter 2027' && await page.getByTestId('period').innerText() === 'Winter 2027', 'stepper changes the period', period);
+await tab('events');
+await row('Admin Made').getByRole('button', { name: 'edit', exact: true }).click();
 ok(await page.getByLabel('link name').isDisabled(), 'link name fixed on edit');
 ok(await page.getByLabel('starts').inputValue() === '2027-01-10T18:00', 'time round-trips');
 await fill({ 'event name': 'Admin Edited', points: '75' });
 await tab('save');
-await row('Admin Edited').waitFor();
-await page.reload(); await tab('events');
-await row('Admin Edited').waitFor();
-ok((await row('Admin Edited').innerText()).includes('75 points'), 'edit persists');
+await page.getByRole('heading', { name: 'Admin Edited' }).waitFor();
+await page.reload();
+await page.getByRole('heading', { name: 'Admin Edited' }).waitFor();
+ok((await page.locator('main').innerText()).includes('75 points'), 'edit persists and the event page reloads');
 ok((await rest('/rest/v1/events?slug=eq.admin-made')).data[0].description === 'Made in a test', 'edit keeps the description');
-await page.screenshot({ path: SHOTS + '/admin-events.png' });
+await page.goBack();
+await page.getByLabel('event name').waitFor();
+ok(true, 'Back returns to the edit screen');
 
+await tab('events');
 await tab('+ new event');
 await fill({ 'event name': 'Dup', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T20:00' });
 await tab('save');
@@ -122,15 +180,163 @@ await page.getByText('already uses that link name').waitFor();
 ok(true, 'duplicate link name refused');
 await tab('cancel');
 
-await row('Streak Past 1').getByRole('button', { name: 'delete' }).click();
-await page.getByText('has check-ins').waitFor();
-ok(await row('Streak Past 1').count() === 1, 'event with check-ins kept');
+// Event page: attendees and feedback tabs
+await row('Intro to Design').getByRole('button').first().click();
+await page.getByTestId('attendee').first().waitFor();
+ok(await page.getByTestId('attendee').count() === Number(await page.getByTestId('count').innerText()), 'count matches attendees');
+await page.screenshot({ path: SHOTS + '/admin-event.png' });
+await page.getByRole('tab', { name: 'feedback' }).click();
+await page.getByTestId('responses').waitFor();
+ok((await page.getByTestId('responses').innerText()).includes('Clear intro'), 'liked answers shown');
+await page.getByRole('button', { name: /could be better/ }).click();
+ok((await page.getByTestId('responses').innerText()).includes('ran a little long'), 'other question shown');
+await page.screenshot({ path: SHOTS + '/admin-event-feedback.png' });
+
+// Deleting: only from the edit screen, after a confirmation
+const dialog = page.getByRole('dialog');
+await tab('edit');
+await tab('delete event');
+ok((await dialog.innerText()).includes('can’t be deleted') && await dialog.getByRole('button', { name: 'yes, delete' }).count() === 0, 'attended event cannot be deleted');
 await page.screenshot({ path: SHOTS + '/admin-delete-refused.png' });
-await row('Admin Edited').getByRole('button', { name: 'delete' }).click();
-await row('Admin Edited').waitFor({ state: 'detached' });
-await page.reload(); await tab('events');
+await dialog.getByRole('button', { name: 'close' }).click();
+await tab('events');
+await row('Admin Edited').getByRole('button', { name: 'edit', exact: true }).click();
+await tab('delete event');
+await page.screenshot({ path: SHOTS + '/admin-delete-confirm.png' });
+await dialog.getByRole('button', { name: 'cancel' }).click();
+ok((await rest('/rest/v1/events?slug=eq.admin-made')).data.length === 1, 'cancel keeps the event');
+await tab('delete event');
+await dialog.getByRole('button', { name: 'yes, delete' }).click();
+await row('Streak Past 1').waitFor();
+await page.reload();
 await row('Streak Past 1').waitFor();
 ok(await row('Admin Edited').count() === 0, 'empty event deleted');
+
+// A live event's count refreshes by itself
+const [live] = (await rest('/rest/v1/events', { method: 'POST', body: { slug: 'live-now', name: 'Live Now', points: 10, active_start: new Date(Date.now() - 600000).toISOString(), active_end: new Date(Date.now() + 3600000).toISOString() } })).data;
+await page.goto(`${APP}/admin?tab=events&event=${live.id}`);
+await page.getByText('● live').waitFor();
+ok(await page.getByTestId('count').innerText() === '0', 'live event starts empty');
+await rest('/rest/v1/checkins', { method: 'POST', body: { user_id: '00000000-0000-0000-0000-0000000000b2', event_id: live.id, points_awarded: 10 } });
+await page.getByTestId('attendee').first().waitFor({ timeout: 25000 });
+ok(await page.getByTestId('count').innerText() === '1', 'live count refreshes');
+await page.screenshot({ path: SHOTS + '/admin-event-live.png' });
+
+await page.setViewportSize({ width: 390, height: 844 });
+for (const query of ['', '?tab=events', `?tab=events&event=${live.id}`, `?tab=events&event=${live.id}&edit=1`]) {
+  await page.goto(APP + '/admin' + query);
+  await page.locator('main h1').waitFor();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(wide <= 0, 'fits a phone ' + query, wide);
+  if (!query) await page.screenshot({ path: SHOTS + '/admin-phone.png', fullPage: true });
+}
+
+// The menu link is for admins only
+const menuLinks = async () => {
+  await page.goto(APP + '/dashboard');
+  await page.getByText('points total').waitFor();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  return page.getByRole('navigation', { name: 'Main' }).getByRole('link').allInnerTexts();
+};
+ok((await menuLinks()).includes('Admin'), 'admin sees the menu link');
+await page.context().clearCookies();
+await page.evaluate(() => localStorage.clear());
+await signIn('b@test.dev');
+ok(!(await menuLinks()).includes('Admin'), 'member has no menu link');
+// Private events are hidden from members until an admin publishes them
+await page.setViewportSize({ width: 1280, height: 860 });
+await page.evaluate(() => localStorage.clear());
+await signIn('a@test.dev');
+await page.goto(APP + '/admin?tab=events');
+await tab('+ new event');
+await fill({ 'event name': 'Secret Draft', 'link name': 'secret-draft' });
+await tab('save');
+await row('Secret Draft').waitFor();
+ok((await row('Secret Draft').innerText()).toLowerCase().includes('private'), 'new event is private');
+const draft = (await rest('/rest/v1/events?slug=eq.secret-draft')).data[0];
+const asMember = await rest('/rest/v1/events?slug=eq.secret-draft', { key: anon, token: await tokenFor('b@test.dev') });
+ok(asMember.data.length === 0, 'member cannot read a private event', asMember.data);
+ok((await (await fetch(APP + '/e/secret-draft')).text()).includes('Event not found'), 'no check-in page for a private event');
+const tried = await fetch(APP + '/api/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await tokenFor('b@test.dev') }, body: JSON.stringify({ eventId: draft.id }) });
+ok(tried.status === 404, 'private event refuses check-in', tried.status);
+
+// Saving one field leaves someone else's change to another alone
+await row('Secret Draft').getByRole('button', { name: 'edit', exact: true }).click();
+await page.getByLabel('event name').waitFor();
+await rest(`/rest/v1/events?id=eq.${draft.id}`, { method: 'PATCH', body: { category: 'GBM' } });
+await fill({ description: 'Copy from content' });
+await tab('save');
+await page.getByRole('heading', { name: 'Secret Draft' }).waitFor();
+const merged = (await rest('/rest/v1/events?slug=eq.secret-draft')).data[0];
+ok(merged.category === 'GBM' && merged.description === 'Copy from content', 'edits merge', merged);
+
+// An admin can read drafts, but the members' list must not show them
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'dated-draft', name: 'Dated Draft', points: 10, is_public: false, active_start: '2027-03-01T02:00:00Z', active_end: '2027-03-01T04:00:00Z' } });
+const listing = await page.context().newPage();
+await listing.goto(APP + '/events');
+await listing.getByText('Streak Past 1').first().waitFor();
+ok(!(await listing.locator('body').innerText()).includes('Dated Draft'), 'admin sees no drafts on the members Events page');
+await listing.close();
+
+await tab('edit');
+await page.getByText('public', { exact: true }).click();
+await tab('save');
+await page.getByText('Enter a start and end time.').waitFor();
+ok(true, 'publishing needs times');
+await fill({ starts: '2027-02-10T18:00', ends: '2027-02-10T20:00' });
+await tab('save');
+await page.getByRole('heading', { name: 'Make Secret Draft public?' }).waitFor();
+await page.locator('dialog[open]').getByRole('button', { name: 'cancel' }).click();
+ok((await rest('/rest/v1/events?slug=eq.secret-draft')).data[0].is_public === false, 'cancel keeps it private');
+await tab('save');
+await tab('yes, make public');
+await page.getByRole('heading', { name: 'Secret Draft' }).waitFor();
+ok((await rest('/rest/v1/events?slug=eq.secret-draft', { key: anon, token: await tokenFor('b@test.dev') })).data.length === 1, 'member sees it once public');
+
+// Signing out elsewhere turns log out into sign in
+const other = await page.context().newPage();
+await other.goto(APP + '/admin');
+await other.getByRole('button', { name: 'log out' }).click();
+await page.getByRole('button', { name: 'sign in' }).waitFor();
+ok(!(await page.locator('body').innerText()).includes('Secret Draft'), 'no admin data once signed out');
+await page.getByRole('button', { name: 'sign in' }).click();
+await page.waitForURL('**/login');
+ok(true, 'sign in goes to the login page');
+
+// Changes made elsewhere reach an open page without a reload
+await page.evaluate(() => localStorage.clear());
+await signIn('a@test.dev');
+await page.goto(APP + '/admin?tab=members');
+await page.getByTestId('member').first().waitFor();
+const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+const options = async (label) => (await page.getByLabel(label, { exact: true }).locator('option').allInnerTexts()).join('|');
+const until = async (check) => {
+  for (let i = 0; i < 50; i++) { if (await check()) return true; await page.waitForTimeout(100); }
+  return false;
+};
+await page.evaluate(() => { window.notReloaded = true; });
+ok(!(await options('quarter joined')).includes('Spring 2027') && !(await options('event')).includes('Spring Fair'), 'new quarter and event not there yet');
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'spring-fair', name: 'Spring Fair', points: 10, active_start: '2027-04-05T01:00:00Z', active_end: '2027-04-05T03:00:00Z' } });
+const fair = (await rest('/rest/v1/events?slug=eq.spring-fair')).data[0];
+const who = (await rest('/rest/v1/profiles?select=id&is_admin=eq.false&limit=1')).data[0];
+await rest('/rest/v1/checkins', { method: 'POST', body: { user_id: who.id, event_id: fair.id, points_awarded: 10 } });
+await rest(`/rest/v1/profiles?id=eq.${who.id}`, { method: 'PATCH', body: { created_at: '2027-04-02T20:00:00Z' } });
+await comeBack();
+ok(await until(async () => (await options('quarter joined')).includes('Spring 2027')), 'new quarter appears', await options('quarter joined'));
+ok((await options('event')).includes('Spring Fair'), 'new event appears', await options('event'));
+await pick('event', { label: 'Spring Fair' });
+ok(await shown() === 1, 'new event filters');
+await tab('overview');
+await page.getByRole('group', { name: 'time span' }).getByRole('button', { name: 'quarter' }).click();
+const periodName = () => page.getByTestId('period').innerText();
+const next = page.getByRole('button', { name: 'next period' });
+while (await next.isEnabled()) await next.click();
+ok(await periodName() === 'Spring 2027', 'new quarter in the overview', await periodName());
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'fall-next', name: 'Fall Next', points: 10, active_start: '2027-10-05T01:00:00Z', active_end: '2027-10-05T03:00:00Z' } });
+await comeBack();
+ok(await until(() => next.isEnabled()) && await periodName() === 'Spring 2027', 'chosen quarter stays when a newer one appears');
+ok(await page.evaluate(() => window.notReloaded), 'all without a page reload');
+
 ok(!errors.length, 'page errors', errors);
 
 await browser.close();

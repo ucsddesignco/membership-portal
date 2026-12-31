@@ -21,7 +21,7 @@ flowchart TD
   events["Events"]
   feedback["Feedback form"]
   menu["Side menu"]
-  admin["Admin (by URL only)"]
+  admin["Admin"]
 
   landing -->|Continue to Login| signin
   landing -->|Privacy Policy| privacy
@@ -57,7 +57,10 @@ flowchart TD
   menu -->|Dashboard link| dashboard
   menu -->|Events link| events
 
+  menu -->|"Admin link (admins only)"| admin
+  admin -->|logo| dashboard
   admin -->|signed out or log out| signin
+  admin -->|not an admin| dashboard
 ```
 
 ## Screens
@@ -73,7 +76,7 @@ flowchart TD
 | Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | live |
 | Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |
-| Admin | page | `/admin` | `admin/page.tsx` | Member with `is_admin`; nothing links to it, so open it by URL | Loading; not an admin or load error; Overview, Members and Events tabs; event form (new or edit) with save errors; log-out error; delete refused when the event has check-ins | live |
+| Admin | page | `/admin` | `admin/page.tsx` | Member with `is_admin`, from the Admin link in the Side menu. Others are sent to Dashboard, or to Sign-in if signed out | Loading; load error; Overview (four tiles that switch one panel: member, turnout and retention charts and an event timeline, by quarter, school year or all years), Members tab (search; filters by attendance, last active, event, quarter joined and role; sorting; no matches), Events tab; new event form; event page (upcoming, live or ended, with attendees and feedback tabs; event not found); edit screen with save errors and a delete confirmation, refused when the event has check-ins; new events are private until made public, which asks for confirmation; signed out while on the page (sign in button); log-out error | live |
 
 ## How navigation works
 

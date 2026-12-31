@@ -37,19 +37,30 @@ export type AttendanceRow = {
   checked_in_at: string;
 };
 
-export type FeedbackRow = { user_id: string; points_awarded: number };
+export type FeedbackRow = {
+  user_id: string;
+  event_id: string;
+  points_awarded: number;
+  rating: number;
+  liked: string;
+  improve: string;
+  suggestions: string | null;
+  would_return: boolean;
+};
 
 export type EventRow = {
   id: string;
   slug: string;
   name: string;
   points: number;
+  event_date?: string | null;
   active_start: string | null;
   active_end: string | null;
   counts_toward_streak: boolean;
   description: string | null;
   category: string | null;
   thumbnail_url: string | null;
+  is_public: boolean;
 };
 
 export type Member = {
@@ -67,9 +78,19 @@ export type AdminData = {
   events: (EventRow & { attendees: number })[];
   activeMembers: number;
   upcomingEvents: number;
+  checkins: { userId: string; eventId: string; at: string }[];
+  // Feedback is shown without names, so who sent it is left out
+  feedback: {
+    eventId: string;
+    rating: number;
+    liked: string;
+    improve: string;
+    suggestions: string | null;
+    wouldReturn: boolean;
+  }[];
 };
 
-const ACTIVE_DAYS = 30;
+export const ACTIVE_DAYS = 30;
 
 export function summarize(
   profiles: ProfileRow[],
@@ -120,6 +141,15 @@ export function summarize(
     upcomingEvents: events.filter(
       (e) => e.active_end !== null && Date.parse(e.active_end) > now.getTime(),
     ).length,
+    checkins: checkins.map((c) => ({ userId: c.user_id, eventId: c.event_id, at: c.checked_in_at })),
+    feedback: feedback.map((f) => ({
+      eventId: f.event_id,
+      rating: f.rating,
+      liked: f.liked,
+      improve: f.improve,
+      suggestions: f.suggestions,
+      wouldReturn: f.would_return,
+    })),
   };
 }
 
@@ -147,9 +177,10 @@ export type EventForm = {
   description: string;
   category: string;
   thumbnailUrl: string;
+  isPublic: boolean;
 };
 
-export type EventValues = Omit<EventRow, 'id'> & { event_date: string };
+export type EventValues = Omit<EventRow, 'id' | 'event_date'> & { event_date: string | null };
 
 export function parseEventForm(
   form: EventForm,
@@ -168,10 +199,12 @@ export function parseEventForm(
   if (!form.points.trim() || !Number.isInteger(points) || points < 0) {
     return fail('Points must be a whole number, 0 or more.');
   }
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  // A private event can be saved before its times are known
+  const untimed = !form.isPublic && !form.start && !form.end;
+  if (!untimed && (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))) {
     return fail('Enter a start and end time.');
   }
-  if (end.getTime() - start.getTime() < 30 * 60 * 1000) {
+  if (!untimed && end.getTime() - start.getTime() < 30 * 60 * 1000) {
     return fail('The event must end at least 30 minutes after it starts.');
   }
   const thumbnailUrl = form.thumbnailUrl.trim();
@@ -185,16 +218,36 @@ export function parseEventForm(
       name,
       slug,
       points,
-      active_start: start.toISOString(),
-      active_end: end.toISOString(),
+      active_start: untimed ? null : start.toISOString(),
+      active_end: untimed ? null : end.toISOString(),
       counts_toward_streak: form.countsTowardStreak,
       // The Events page leaves out events with no date
-      event_date: start.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }),
+      event_date: untimed ? null : start.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }),
       description: form.description.trim() || null,
       category: form.category.trim() || null,
       thumbnail_url: thumbnailUrl || null,
+      is_public: form.isPublic,
     },
   };
+}
+
+const COLUMNS: Record<keyof EventForm, (keyof EventValues)[]> = {
+  name: ['name'],
+  slug: ['slug'],
+  points: ['points'],
+  start: ['active_start', 'event_date'],
+  end: ['active_end'],
+  countsTowardStreak: ['counts_toward_streak'],
+  description: ['description'],
+  category: ['category'],
+  thumbnailUrl: ['thumbnail_url'],
+  isPublic: ['is_public'],
+};
+
+// Only what was edited, so saving doesn't undo someone else's change to another field
+export function changedValues(before: EventForm, after: EventForm, values: EventValues): Partial<EventValues> {
+  const keys = (Object.keys(COLUMNS) as (keyof EventForm)[]).filter((k) => before[k] !== after[k]);
+  return Object.fromEntries(keys.flatMap((k) => COLUMNS[k].map((column) => [column, values[column]])));
 }
 
 // ISO time to the value a datetime-local input expects

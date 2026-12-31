@@ -3,7 +3,7 @@
 import { ALLOWED_DOMAIN_MESSAGE, checkinErrorMessage } from './checkinError';
 import { bonusFor, computeStreak, type StreakEvent } from './streak';
 
-export type CheckinEvent = StreakEvent & { points: number };
+export type CheckinEvent = StreakEvent & { points: number; is_public: boolean };
 
 export type CheckinRow = {
   user_id: string;
@@ -44,7 +44,8 @@ export async function checkIn(
   }
 
   const event = await store.getEvent(eventId);
-  if (!event) return refuse(404, 'Event no longer exists.');
+  // Private events don't exist as far as members are concerned
+  if (!event?.is_public) return refuse(404, 'Event no longer exists.');
   if (event.active_start && now < new Date(event.active_start)) {
     return refuse(409, 'This event has not started yet.');
   }

@@ -5,6 +5,7 @@ const now = new Date('2026-01-05T01:00:00Z');
 const user = { id: 'user-1', email: 'member@ucsd.edu' };
 
 const event: CheckinEvent = {
+  is_public: true,
   id: 'now',
   points: 100,
   active_start: '2026-01-05T00:00:00Z',
@@ -31,6 +32,12 @@ function fakeStore(overrides: Partial<CheckinStore> = {}) {
 }
 
 describe('checkIn', () => {
+  it('treats a private event as missing', async () => {
+    const store = fakeStore({ getEvent: vi.fn(async () => ({ ...event, is_public: false })) });
+    expect(await checkIn(store, user, 'now', now)).toMatchObject({ ok: false, status: 404 });
+    expect(store.insert).not.toHaveBeenCalled();
+  });
+
   it('records server-computed points, bonus and streak', async () => {
     const store = fakeStore();
     expect(await checkIn(store, user, 'now', now)).toEqual({

@@ -11,7 +11,7 @@ function storeFor(db: NonNullable<ReturnType<typeof adminClient>>): CheckinStore
     async getEvent(eventId) {
       const { data, error } = await db
         .from('events')
-        .select('id, points, active_start, active_end, counts_toward_streak')
+        .select('id, points, active_start, active_end, counts_toward_streak, is_public')
         .eq('id', eventId)
         .maybeSingle();
       // 22P02: the id is not a UUID, so no such event exists
@@ -23,7 +23,8 @@ function storeFor(db: NonNullable<ReturnType<typeof adminClient>>): CheckinStore
       let query = db
         .from('events')
         .select('id, active_start, active_end, counts_toward_streak')
-        .eq('counts_toward_streak', true);
+        .eq('counts_toward_streak', true)
+        .eq('is_public', true);
       if (activeStart) query = query.lt('active_start', activeStart);
       const { data, error } = await query;
       if (error) throw error;

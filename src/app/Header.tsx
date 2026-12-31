@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { supabase } from '@/lib/supabaseClient'
 import { PORTAL_PAGES } from './(portal)/portalPages'
 
 const PANEL_ID = 'site-menu'
@@ -19,6 +20,18 @@ export default function Header() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   const dragStartX = useRef<number | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  // Only shows the link. The admin page's data is protected by the server and database.
+  useEffect(() => {
+    async function checkAdmin() {
+      const { data: { session }, error } = await supabase.auth.getSession()
+      if (error || !session) return
+      const profile = await supabase.from('profiles').select('is_admin').eq('id', session.user.id).maybeSingle()
+      setIsAdmin(!profile.error && profile.data?.is_admin === true)
+    }
+    checkAdmin()
+  }, [])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -149,6 +162,11 @@ export default function Header() {
               </Link>
             )
           })}
+          {isAdmin && (
+            <Link href="/admin" onClick={close} className="text-[#E799B3]">
+              Admin
+            </Link>
+          )}
         </nav>
       </div>
     </header>

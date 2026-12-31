@@ -32,10 +32,10 @@ export async function GET(request: Request) {
         db.from('checkins').select('user_id, event_id, points_awarded, bonus_points, checked_in_at').order('id').range(from, to),
       ),
       fetchAll<FeedbackRow>((from, to) =>
-        db.from('feedback').select('user_id, points_awarded').order('id').range(from, to),
+        db.from('feedback').select('user_id, event_id, points_awarded, rating, liked, improve, suggestions, would_return').order('id').range(from, to),
       ),
       fetchAll<EventRow>((from, to) =>
-        db.from('events').select('id, slug, name, points, active_start, active_end, counts_toward_streak, description, category, thumbnail_url').order('id').range(from, to),
+        db.from('events').select('id, slug, name, points, event_date, active_start, active_end, counts_toward_streak, description, category, thumbnail_url, is_public').order('id').range(from, to),
       ),
     ]);
     return Response.json(summarize(profiles, emails, checkins, feedback, events, new Date()), {
