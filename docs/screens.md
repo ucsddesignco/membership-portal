@@ -4,7 +4,7 @@ The screens in the app and how you move between them. Any change to a screen or 
 
 ## Map
 
-`/auth/callback` is a redirect, not a screen.
+`/auth/callback` is a redirect, not a screen. Old `/events` links redirect to the same page under `/attendance/events`.
 
 ```mermaid
 flowchart TD
@@ -69,8 +69,8 @@ flowchart TD
 | Check-in | page | `/attendance/e/[slug]` | `attendance/e/[slug]/page.tsx`, `CheckinButton.tsx` | Anyone with the event link | Event not found; loading; load error with Try again; signed out; ready; checking in; error (not started, ended, already checked in, account not allowed, other) | live |
 | Check-in success | takeover | same as Check-in | `attendance/e/[slug]/ThanksForAttending.tsx` | Signed-in member who has checked in to this event | Streak count (only with a bonus); points counting up; streak bonus (only with a bonus); done, with Go to Dashboard | live |
 | Dashboard | panel | `/attendance/dashboard` | `attendance/dashboard/DashboardPanel.tsx` | Signed-in `@ucsd.edu` member (any signed-in user in local development) | Loading; points and events attended; load error; after sending feedback, a +20pts that flies into the total and the points counting up from the old total | live |
-| Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full), and if attended shows Feedback or Sent | live |
-| Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
+| Events | panel | `/attendance/events` | `attendance/events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full, and a GBM or Social badge shows above the description), and if attended shows Feedback or Sent | live |
+| Feedback form | page | `/attendance/events/[slug]/feedback` | `attendance/events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | live |
 | Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |
 | Admin | page | `/attendance/admin` | `attendance/admin/page.tsx` | Member with `is_admin`; nothing links to it, so open it by URL | Loading; not an admin or load error; Overview, Members and Events tabs; event form (new or edit) with save errors; log-out error; delete refused when the event has check-ins | live |

@@ -41,7 +41,7 @@ insert into public.profiles (id, email, full_name) values
   ('00000000-0000-0000-0000-0000000000b2', 'b@test.dev', 'Test B'),
   ('00000000-0000-0000-0000-0000000000c3', 'c@test.dev', 'Test C');
 
--- Real events, copied from the production DB so /events shows real names and posters.
+-- Real events, copied from the production DB so /attendance/events shows real names and posters.
 -- Thumbnails point at the production public bucket, which is fine to load from localhost.
 
 insert into public.events (id, slug, name, points, thumbnail_url, event_date, active_start, active_end, counts_toward_streak, description) values
@@ -104,9 +104,8 @@ set streak_count = runs.streak,
 from runs
 where runs.id = c.id;
 
-update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26');
+update public.events set category = 'GBM' where slug in ('fall-kickoff-26', 'intro-to-design-26', 'camp-dco-day1-26', 'camp-dco-day2-26');
 update public.events set category = 'Social' where slug = 'slime-social-26';
-update public.events set category = 'Workshop' where slug in ('camp-dco-day1-26', 'camp-dco-day2-26');
 
 -- A already sent feedback for Intro to Design, so the Sent state shows without submitting
 

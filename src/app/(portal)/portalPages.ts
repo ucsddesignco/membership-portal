@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import type { User } from '@supabase/supabase-js'
 import DashboardPanel from '../attendance/dashboard/DashboardPanel'
-import EventList from '../events/EventList'
+import EventList from '../attendance/events/EventList'
 
 export type PortalPanelProps = {
   // Null until the shell's auth check finishes
@@ -17,5 +17,5 @@ export const PORTAL_PAGES: {
   component: ComponentType<PortalPanelProps>
 }[] = [
   { href: '/attendance/dashboard', label: 'Dashboard', component: DashboardPanel },
-  { href: '/events', label: 'Events', component: EventList },
+  { href: '/attendance/events', label: 'Events', component: EventList },
 ]

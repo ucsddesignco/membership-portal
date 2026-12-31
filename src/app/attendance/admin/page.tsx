@@ -9,6 +9,7 @@ import {
   type AdminData,
   type EventForm,
 } from '@/lib/admin';
+import { EVENT_CATEGORIES } from '@/lib/events';
 import { supabase } from '@/lib/supabaseClient';
 
 const TABS = ['overview', 'members', 'events'] as const;
@@ -227,7 +228,7 @@ export default function AdminPage() {
                   <label style={labelStyle}>category
                     <input value={editing.form.category} list="categories" onChange={(e) => setField({ category: e.target.value })} style={inputStyle} />
                     <datalist id="categories">
-                      {['GBM', 'Social', 'Workshop'].map((c) => <option key={c} value={c} />)}
+                      {EVENT_CATEGORIES.map((c) => <option key={c} value={c} />)}
                     </datalist>
                   </label>
                   <label className="md:col-span-2" style={labelStyle}>description

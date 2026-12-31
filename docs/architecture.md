@@ -22,8 +22,9 @@ Describes what is on `main`. Update it in the PR that changes it.
 | --- | --- |
 | `/attendance/e/[slug]` | Event check-in |
 | `/attendance/dashboard` | A member's points and events attended |
-| `/events` | All dated events, newest first, marked attended, upcoming or missed |
-| `/events/[slug]/feedback` | Feedback form for an attended event, once per member |
+| `/attendance/events` | All dated events, newest first, marked attended, upcoming or missed |
+| `/attendance/events/[slug]/feedback` | Feedback form for an attended event, once per member |
+| `/events`, `/events/[slug]/feedback` | Old links. `next.config.ts` redirects them to the pages above |
 | `/attendance/login` | Sign-in |
 | `/attendance/admin` | Admins see totals and members, and add, edit or delete events |
 
