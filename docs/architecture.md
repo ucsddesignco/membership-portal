@@ -6,8 +6,8 @@ Describes what is on `main`. Update it in the PR that changes it.
 - Next.js (App Router) and React, TypeScript, Tailwind CSS
 - Supabase for the database and auth
 - Vitest for tests, pnpm for packages
-- Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database, and CI doesn't run them.
-- CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`
+- Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database. CI runs them on every pull request.
+- CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`. On pull requests it also fails if an existing migration changed
 
 ## How it fits together
 - There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in and parts of the admin page.

@@ -112,7 +112,7 @@ describe('parseEventForm', () => {
     end: '2026-06-01T19:00',
     countsTowardStreak: true,
     description: ' Meet the board ',
-    category: ' ',
+    category: 'gbm',
     thumbnailUrl: '',
     isPublic: true,
   };
@@ -124,8 +124,13 @@ describe('parseEventForm', () => {
   });
   it('trims optional fields and stores blanks as null', () => {
     expect(parseEventForm(form)).toMatchObject({
-      values: { description: 'Meet the board', category: null, thumbnail_url: null },
+      values: { description: 'Meet the board', category: 'GBM', thumbnail_url: null },
     });
+  });
+  it('needs a known category to be public, but not as a draft', () => {
+    expect(parseEventForm({ ...form, category: '' })).toMatchObject({ ok: false, error: 'Choose a category.' });
+    expect(parseEventForm({ ...form, category: 'Workshop', isPublic: false })).toMatchObject({ ok: false });
+    expect(parseEventForm({ ...form, category: '', isPublic: false })).toMatchObject({ values: { category: null } });
   });
   it('dates the event in San Diego time', () => {
     // 05:00 UTC on Jan 6 is the evening of Jan 5 in San Diego

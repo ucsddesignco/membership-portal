@@ -12,6 +12,8 @@ const SB = env.NEXT_PUBLIC_SUPABASE_URL, APP = process.env.APP ?? 'http://localh
 if (!['127.0.0.1', 'localhost'].includes(new URL(SB).hostname)) throw new Error('not local');
 const anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY, secret = env.SUPABASE_SECRET_KEY;
 let fails = 0, n = 0;
+// A year that stays in the future, so dated fixtures don't expire
+const Y = new Date().getFullYear() + 2;
 const ok = (c, name, got) => { n++; if (!c) { fails++; console.log('FAIL', name, got === undefined ? '' : JSON.stringify(got)); } };
 const rest = async (path, { key = secret, token, method = 'GET', body } = {}) => {
   const r = await fetch(SB + path, { method, headers: { apikey: key, Authorization: `Bearer ${token || key}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body && JSON.stringify(body) });
@@ -137,12 +139,15 @@ ok(await page.getByTestId('event').count() === 14, 'fourteen events');
 ok((await row('Streak Past 1').innerText()).includes('2 checked in'), 'attendee count');
 ok(await page.getByRole('button', { name: 'delete', exact: true }).count() === 0, 'no delete on the list');
 await tab('+ new event');
-await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T18:10', points: '50', category: 'Social', description: 'Made in a test' });
+await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T18:10`, points: '50', description: 'Made in a test' });
+const category = page.getByLabel('category');
+ok((await category.locator('option').allInnerTexts()).join() === 'choose a category,GBM,Social', 'category is a fixed list');
+await category.selectOption('Social');
 await page.getByText('public', { exact: true }).click();
 await tab('save');
 await page.getByText('at least 30 minutes').waitFor();
 ok(true, 'short event refused');
-await fill({ ends: '2027-01-10T20:00' });
+await fill({ ends: `${Y}-01-10T20:00` });
 await tab('save');
 await tab('yes, make public');
 await row('Admin Made').waitFor();
@@ -150,17 +155,17 @@ await page.reload();
 await row('Admin Made').waitFor();
 ok((await row('Admin Made').innerText()).includes('50 points'), 'added event persists');
 const made = (await rest('/rest/v1/events?slug=eq.admin-made')).data[0];
-ok(made.event_date === '2027-01-10' && made.category === 'Social' && made.description === 'Made in a test' && made.thumbnail_url === null, 'event details saved', made);
+ok(made.event_date === `${Y}-01-10` && made.category === 'Social' && made.description === 'Made in a test' && made.thumbnail_url === null, 'event details saved', made);
 
 // An event in a later quarter can be stepped to
 await tab('overview');
 const period = await page.getByTestId('period').innerText();
 await page.getByRole('button', { name: 'next period' }).click();
-ok(period !== 'Winter 2027' && await page.getByTestId('period').innerText() === 'Winter 2027', 'stepper changes the period', period);
+ok(period !== `Winter ${Y}` && await page.getByTestId('period').innerText() === `Winter ${Y}`, 'stepper changes the period', period);
 await tab('events');
 await row('Admin Made').getByRole('button', { name: 'edit', exact: true }).click();
 ok(await page.getByLabel('link name').isDisabled(), 'link name fixed on edit');
-ok(await page.getByLabel('starts').inputValue() === '2027-01-10T18:00', 'time round-trips');
+ok(await page.getByLabel('starts').inputValue() === `${Y}-01-10T18:00`, 'time round-trips');
 await fill({ 'event name': 'Admin Edited', points: '75' });
 await tab('save');
 await page.getByRole('heading', { name: 'Admin Edited' }).waitFor();
@@ -174,7 +179,7 @@ ok(true, 'Back returns to the edit screen');
 
 await tab('events');
 await tab('+ new event');
-await fill({ 'event name': 'Dup', 'link name': 'admin-made', starts: '2027-01-10T18:00', ends: '2027-01-10T20:00' });
+await fill({ 'event name': 'Dup', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T20:00` });
 await tab('save');
 await page.getByText('already uses that link name').waitFor();
 ok(true, 'duplicate link name refused');
@@ -271,7 +276,7 @@ const merged = (await rest('/rest/v1/events?slug=eq.secret-draft')).data[0];
 ok(merged.category === 'GBM' && merged.description === 'Copy from content', 'edits merge', merged);
 
 // An admin can read drafts, but the members' list must not show them
-await rest('/rest/v1/events', { method: 'POST', body: { slug: 'dated-draft', name: 'Dated Draft', points: 10, is_public: false, active_start: '2027-03-01T02:00:00Z', active_end: '2027-03-01T04:00:00Z' } });
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'dated-draft', name: 'Dated Draft', points: 10, is_public: false, active_start: `${Y}-03-01T02:00:00Z`, active_end: `${Y}-03-01T04:00:00Z` } });
 const listing = await page.context().newPage();
 await listing.goto(APP + '/events');
 await listing.getByText('Streak Past 1').first().waitFor();
@@ -283,7 +288,7 @@ await page.getByText('public', { exact: true }).click();
 await tab('save');
 await page.getByText('Enter a start and end time.').waitFor();
 ok(true, 'publishing needs times');
-await fill({ starts: '2027-02-10T18:00', ends: '2027-02-10T20:00' });
+await fill({ starts: `${Y}-02-10T18:00`, ends: `${Y}-02-10T20:00` });
 await tab('save');
 await page.getByRole('heading', { name: 'Make Secret Draft public?' }).waitFor();
 await page.locator('dialog[open]').getByRole('button', { name: 'cancel' }).click();
@@ -315,14 +320,14 @@ const until = async (check) => {
   return false;
 };
 await page.evaluate(() => { window.notReloaded = true; });
-ok(!(await options('quarter joined')).includes('Spring 2027') && !(await options('event')).includes('Spring Fair'), 'new quarter and event not there yet');
-await rest('/rest/v1/events', { method: 'POST', body: { slug: 'spring-fair', name: 'Spring Fair', points: 10, active_start: '2027-04-05T01:00:00Z', active_end: '2027-04-05T03:00:00Z' } });
+ok(!(await options('quarter joined')).includes(`Spring ${Y}`) && !(await options('event')).includes('Spring Fair'), 'new quarter and event not there yet');
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'spring-fair', name: 'Spring Fair', points: 10, active_start: `${Y}-04-05T01:00:00Z`, active_end: `${Y}-04-05T03:00:00Z` } });
 const fair = (await rest('/rest/v1/events?slug=eq.spring-fair')).data[0];
 const who = (await rest('/rest/v1/profiles?select=id&is_admin=eq.false&limit=1')).data[0];
 await rest('/rest/v1/checkins', { method: 'POST', body: { user_id: who.id, event_id: fair.id, points_awarded: 10 } });
-await rest(`/rest/v1/profiles?id=eq.${who.id}`, { method: 'PATCH', body: { created_at: '2027-04-02T20:00:00Z' } });
+await rest(`/rest/v1/profiles?id=eq.${who.id}`, { method: 'PATCH', body: { created_at: `${Y}-04-02T20:00:00Z` } });
 await comeBack();
-ok(await until(async () => (await options('quarter joined')).includes('Spring 2027')), 'new quarter appears', await options('quarter joined'));
+ok(await until(async () => (await options('quarter joined')).includes(`Spring ${Y}`)), 'new quarter appears', await options('quarter joined'));
 ok((await options('event')).includes('Spring Fair'), 'new event appears', await options('event'));
 await pick('event', { label: 'Spring Fair' });
 ok(await shown() === 1, 'new event filters');
@@ -331,10 +336,10 @@ await page.getByRole('group', { name: 'time span' }).getByRole('button', { name:
 const periodName = () => page.getByTestId('period').innerText();
 const next = page.getByRole('button', { name: 'next period' });
 while (await next.isEnabled()) await next.click();
-ok(await periodName() === 'Spring 2027', 'new quarter in the overview', await periodName());
-await rest('/rest/v1/events', { method: 'POST', body: { slug: 'fall-next', name: 'Fall Next', points: 10, active_start: '2027-10-05T01:00:00Z', active_end: '2027-10-05T03:00:00Z' } });
+ok(await periodName() === `Spring ${Y}`, 'new quarter in the overview', await periodName());
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'fall-next', name: 'Fall Next', points: 10, active_start: `${Y}-10-05T01:00:00Z`, active_end: `${Y}-10-05T03:00:00Z` } });
 await comeBack();
-ok(await until(() => next.isEnabled()) && await periodName() === 'Spring 2027', 'chosen quarter stays when a newer one appears');
+ok(await until(() => next.isEnabled()) && await periodName() === `Spring ${Y}`, 'chosen quarter stays when a newer one appears');
 ok(await page.evaluate(() => window.notReloaded), 'all without a page reload');
 
 ok(!errors.length, 'page errors', errors);

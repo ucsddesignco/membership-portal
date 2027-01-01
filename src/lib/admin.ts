@@ -1,5 +1,7 @@
 // Rules for the admin page. Database access is passed in so they can be tested.
 
+import { badgeLabel } from './events';
+
 export type AdminStore = {
   // null when the token is not valid
   userIdFor(token: string): Promise<string | null>;
@@ -207,6 +209,9 @@ export function parseEventForm(
   if (!untimed && end.getTime() - start.getTime() < 30 * 60 * 1000) {
     return fail('The event must end at least 30 minutes after it starts.');
   }
+  // A private draft may not have one yet; a public event needs one for its badge
+  const category = badgeLabel(form.category);
+  if (!category && (form.isPublic || form.category.trim())) return fail('Choose a category.');
   const thumbnailUrl = form.thumbnailUrl.trim();
   if (thumbnailUrl && !/^https:\/\/\S+$/.test(thumbnailUrl)) {
     return fail('The image link must start with https://');
@@ -224,7 +229,7 @@ export function parseEventForm(
       // The Events page leaves out events with no date
       event_date: untimed ? null : start.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }),
       description: form.description.trim() || null,
-      category: form.category.trim() || null,
+      category,
       thumbnail_url: thumbnailUrl || null,
       is_public: form.isPublic,
     },

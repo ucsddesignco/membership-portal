@@ -97,7 +97,7 @@ pnpm exec playwright install chromium   # first time only
 pnpm test:e2e
 ```
 
-This **resets your local database** and leaves test events and users in it. It refuses to run against a non-local Supabase URL. CI does not run it.
+This **resets your local database** and leaves test events and users in it. It refuses to run against a non-local Supabase URL. CI runs it on every pull request.
 
 ## Browsing and editing local data
 

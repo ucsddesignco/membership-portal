@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { changedValues, parseEventForm, toLocalInput, type AdminData, type EventForm } from '@/lib/admin';
-import { EVENT_CATEGORIES } from '@/lib/events';
+import { badgeLabel, EVENT_CATEGORIES } from '@/lib/events';
 import { supabase } from '@/lib/supabaseClient';
 import { errorStyle, inputStyle, labelStyle, outlineBtn, solidBtn } from './styles';
 
@@ -19,7 +19,7 @@ const formFor = (event: AdminData['events'][number]): EventForm => ({
   end: toLocalInput(event.active_end),
   countsTowardStreak: event.counts_toward_streak,
   description: event.description ?? '',
-  category: event.category ?? '',
+  category: badgeLabel(event.category) ?? '',
   thumbnailUrl: event.thumbnail_url ?? '',
   isPublic: event.is_public,
 });
@@ -116,10 +116,10 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
           <input inputMode="numeric" value={form.points} onChange={(e) => setField({ points: e.target.value })} style={inputStyle} />
         </label>
         <label style={labelStyle}>category
-          <input value={form.category} list="categories" onChange={(e) => setField({ category: e.target.value })} style={inputStyle} />
-          <datalist id="categories">
-            {EVENT_CATEGORIES.map((c) => <option key={c} value={c} />)}
-          </datalist>
+          <select value={form.category} onChange={(e) => setField({ category: e.target.value })} style={inputStyle}>
+            <option value="">choose a category</option>
+            {EVENT_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
         </label>
         <label className="md:col-span-2" style={labelStyle}>description
           <textarea rows={3} value={form.description} onChange={(e) => setField({ description: e.target.value })} style={inputStyle} />
