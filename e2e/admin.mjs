@@ -177,7 +177,8 @@ await page.goBack();
 await page.getByLabel('event name').waitFor();
 ok(true, 'Back returns to the edit screen');
 
-await tab('events');
+// A fresh load: Next.js can still be restoring the Back entry, which would undo a click made right now
+await page.goto(APP + '/admin?tab=events');
 await tab('+ new event');
 await fill({ 'event name': 'Dup', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T20:00` });
 await tab('save');
