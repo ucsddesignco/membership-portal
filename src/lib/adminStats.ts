@@ -121,8 +121,10 @@ const membersBy = (data: AdminData, day: string) =>
 
 export function overview(data: AdminData, period: Period, scale: Scale, now: Date) {
   const today = sanDiegoDay(now);
-  const events = datedEvents(data.events).filter((e) => period.has(eventDay(e)!));
-  const rows = turnout(data.events, data.checkins, now).filter((r) => period.has(eventDay(r.event)!));
+  // Private events are drafts: they're listed in the timeline, but not counted or charted
+  const published = data.events.filter((e) => e.is_public);
+  const events = datedEvents(published).filter((e) => period.has(eventDay(e)!));
+  const rows = turnout(published, data.checkins, now).filter((r) => period.has(eventDay(r.event)!));
   const started = rows.map((r) => r.event);
   const rates = retention(started, data.checkins);
 
@@ -138,7 +140,7 @@ export function overview(data: AdminData, period: Period, scale: Scale, now: Dat
   let kept: ChartData;
 
   if (scale === 'all') {
-    const years = [...new Set(datedEvents(data.events).map((e) => termOf(eventDay(e)!).year))].sort();
+    const years = [...new Set(datedEvents(published).map((e) => termOf(eventDay(e)!).year))].sort();
     const inYear = (year: number) => started.filter((e) => termOf(eventDay(e)!).year === year);
     members = {
       labels: years.map(schoolYear),
@@ -190,10 +192,13 @@ export function overview(data: AdminData, period: Period, scale: Scale, now: Dat
     members,
     attendance,
     kept,
-    // The current period also lists what's coming up after it
-    timeline: datedEvents(data.events).filter(
-      (e) => period.has(eventDay(e)!) || (period.has(today) && eventStatus(e, now) === 'upcoming'),
-    ),
+    // The current period also lists what's coming up after it, then drafts with no date yet
+    timeline: [
+      ...datedEvents(data.events).filter(
+        (e) => period.has(eventDay(e)!) || (period.has(today) && eventStatus(e, now) === 'upcoming'),
+      ),
+      ...(period.has(today) ? data.events.filter((e) => !e.is_public && !eventDay(e)) : []),
+    ],
   };
 }
 

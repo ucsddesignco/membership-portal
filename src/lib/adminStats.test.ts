@@ -95,6 +95,24 @@ describe('overview', () => {
   });
 });
 
+describe('drafts', () => {
+  const draft = { ...event('draft', '2027-04-10T18:00:00Z'), is_public: false };
+  const undated = { ...draft, id: 'undated', event_date: null, active_start: null, active_end: null };
+  const withDrafts = { ...data, events: [...events, draft, undated] };
+  const now = new Date('2027-01-20T00:00:00Z');
+  const periods = periodsFor('quarter', withDrafts.events, now);
+  const view = (label: string) => overview(withDrafts, periods.find((p) => p.label === label)!, 'quarter', now);
+
+  it('lists them, with undated ones last, without counting them', () => {
+    expect(view('Winter 2027').timeline.map((e) => e.id)).toEqual(['winter', 'draft', 'undated']);
+    expect(view('Winter 2027').eventCount).toBe(1);
+  });
+  it('can step to a quarter that only has a draft', () => {
+    expect(view('Spring 2027').timeline.map((e) => e.id)).toEqual(['draft']);
+    expect(view('Spring 2027').eventCount).toBe(0);
+  });
+});
+
 describe('feedbackFor', () => {
   const row = (rating: number, wouldReturn: boolean, suggestions: string | null) => ({
     eventId: 'one', rating, liked: 'L', improve: 'I', wouldReturn, suggestions,
