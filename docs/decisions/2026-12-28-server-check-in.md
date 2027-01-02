@@ -8,7 +8,7 @@ Decision:
 - Track the base schema in `supabase/migrations/`, and run types, tests, lint and database tests in CI.
 Consequences: The browser can no longer insert check-ins. Hosting needs `SUPABASE_SECRET_KEY`, which must never have a `NEXT_PUBLIC_` name. New sensitive writes should follow the same pattern.
 
-Production rollout, in this order. Don't use a plain `supabase db push`, which applies every pending migration at once:
+Production rollout for this change only, in this order. For later migrations, follow "Applying migrations to production" in `README.md`. Don't use a plain `supabase db push`, which applies every pending migration at once:
 1. Mark `20261223224432_remote_schema` as applied, without running it.
 2. Apply `20261223230143_lock_profile_privileges` and `20261223230841_require_ucsd_for_checkin`. The app on `main` works with both.
 3. Set `SUPABASE_SECRET_KEY` for production in Netlify, then merge and wait for the deploy.
