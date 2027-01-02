@@ -6,7 +6,10 @@ import {
 } from '@/lib/admin';
 import { badgeLabel, EVENT_CATEGORIES } from '@/lib/events';
 import { supabase } from '@/lib/supabaseClient';
+import { messageOf } from './fetch';
+import ImageField from './ImageField';
 import { errorStyle, inputStyle, labelStyle, outlineBtn, solidBtn } from './styles';
+import { prepareImage, uploadThumbnail } from './thumbnail';
 
 const emptyForm: EventForm = {
   name: '', slug: '', points: '100', start: '', end: '',
@@ -39,6 +42,11 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
   const mustStayPublic = Boolean(event && event.attendees > 0 && event.is_public);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // A newly chosen graphic, and its link once uploaded, so a retry doesn't upload it twice
+  const [image, setImage] = useState<{ blob: Blob; url?: string } | null>(null);
+  const [reading, setReading] = useState(false);
+  // Only the latest pick counts
+  const picks = useRef(0);
   const publishDialog = useRef<HTMLDialogElement>(null);
   const setField = (change: Partial<EventForm>) => setForm((current) => ({ ...current, ...change }));
 
@@ -51,6 +59,19 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
     if (form[other] && autoFilled.current !== other) return setField({ [field]: value });
     autoFilled.current = value ? other : null;
     setField({ [field]: value, [other]: otherTime(value, field) });
+  }
+
+  async function pickImage(file: File) {
+    const pick = ++picks.current;
+    setError('');
+    setReading(true);
+    try {
+      const blob = await prepareImage(file);
+      if (pick === picks.current) setImage({ blob });
+    } catch (e) {
+      if (pick === picks.current) setError(messageOf(e));
+    }
+    if (pick === picks.current) setReading(false);
   }
 
   // Keeps the cursor where it was when the text is changed under it
@@ -72,6 +93,19 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
 
     const { slug, ...values } = parsed.values;
     const changes = event ? changedValues(initial, form, parsed.values) : values;
+    if (image) {
+      let url = image.url;
+      if (!url) {
+        try {
+          url = await uploadThumbnail(image.blob);
+        } catch {
+          setSaving(false);
+          return setError('The image did not upload, so nothing was saved. Try again.');
+        }
+        setImage({ blob: image.blob, url });
+      }
+      changes.thumbnail_url = url;
+    }
     if (event && !Object.keys(changes).length) {
       setSaving(false);
       await onSaved();
@@ -146,16 +180,21 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
         <label className="md:col-span-2" style={labelStyle}>description
           <textarea rows={3} value={form.description} onChange={(e) => setField({ description: e.target.value })} style={inputStyle} />
         </label>
-        <label className="md:col-span-2" style={labelStyle}>image link (https://...)
-          <input value={form.thumbnailUrl} onChange={(e) => setField({ thumbnailUrl: e.target.value })} style={inputStyle} />
-        </label>
+        <ImageField
+          url={form.thumbnailUrl}
+          file={image?.blob ?? null}
+          disabled={saving}
+          status={reading ? 'reading image…' : saving && image && !image.url ? 'uploading…' : ''}
+          onPick={pickImage}
+          onRemove={() => { picks.current++; setReading(false); setImage(null); setField({ thumbnailUrl: '' }); }}
+        />
         <label style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center' }}>
           <input type="checkbox" checked={form.countsTowardStreak} onChange={(e) => setField({ countsTowardStreak: e.target.checked })} />
           counts toward streak
         </label>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="submit" style={solidBtn} disabled={saving}>save</button>
-          <button type="button" style={outlineBtn} onClick={onCancel}>cancel</button>
+          <button type="submit" style={solidBtn} disabled={saving || reading}>save</button>
+          <button type="button" style={outlineBtn} disabled={saving} onClick={onCancel}>cancel</button>
         </div>
       </form>
 

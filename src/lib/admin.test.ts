@@ -145,6 +145,10 @@ describe('parseEventForm', () => {
     const result = parseEventForm({ ...form, start: toLocalInput('2026-01-06T05:00:00Z'), end: toLocalInput('2026-01-06T06:00:00Z') });
     expect(result).toMatchObject({ values: { event_date: '2026-01-05' } });
   });
+  it('accepts an upload to a local database', () => {
+    expect(parseEventForm({ ...form, thumbnailUrl: 'http://127.0.0.1:54321/storage/v1/object/public/event-thumbnails/a.webp' }).ok).toBe(true);
+  });
+
   it.each([
     { name: ' ' },
     { slug: 'Has Space' },
