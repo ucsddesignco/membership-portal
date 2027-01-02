@@ -61,7 +61,8 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
     setField({ [field]: value, [other]: otherTime(value, field) });
   }
 
-  async function pickImage(file: File) {
+  async function pickImage([file, ...others]: File[]) {
+    if (others.length) return setError('Drop one image at a time.');
     const pick = ++picks.current;
     setError('');
     setReading(true);
