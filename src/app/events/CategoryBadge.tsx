@@ -1,6 +1,6 @@
 import { badgeLabel } from '@/lib/events'
 
-// Outlined GBM or Social label. Shows nothing for an event without one of those categories.
+// Outlined category label. Shows nothing for an event without one of those categories.
 // `dimmed` is required so every caller decides how the badge looks on a card the member didn't attend.
 export default function CategoryBadge({ category, dimmed }: { category: string | null; dimmed: boolean }) {
   const label = badgeLabel(category)

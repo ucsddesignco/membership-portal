@@ -129,7 +129,7 @@ describe('parseEventForm', () => {
   });
   it('needs a known category to be public, but not as a draft', () => {
     expect(parseEventForm({ ...form, category: '' })).toMatchObject({ ok: false, error: 'Choose a category.' });
-    expect(parseEventForm({ ...form, category: 'Workshop', isPublic: false })).toMatchObject({ ok: false });
+    expect(parseEventForm({ ...form, category: 'Gala', isPublic: false })).toMatchObject({ ok: false });
     expect(parseEventForm({ ...form, category: '', isPublic: false })).toMatchObject({ values: { category: null } });
   });
   it('dates the event in San Diego time', () => {

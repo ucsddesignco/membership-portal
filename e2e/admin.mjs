@@ -31,6 +31,8 @@ await new Promise(r => setTimeout(r, 4000));
 await rest('/rest/v1/profiles?email=eq.a@test.dev', { method: 'PATCH', body: { is_admin: true } });
 const admin = await tokenFor('a@test.dev'), member = await tokenFor('b@test.dev');
 const events = Object.fromEntries((await rest('/rest/v1/events?select=id,slug')).data.map(e => [e.slug, e.id]));
+// So the current quarter has something to chart, even in its first days
+await rest('/rest/v1/checkins', { method: 'POST', body: { user_id: '00000000-0000-0000-0000-0000000000b2', event_id: events['streak-test'], points_awarded: 100 } });
 
 for (const [path, method] of [['/api/admin', 'GET'], ['/api/admin/events/' + events['streak-test'], 'DELETE']]) {
   for (const [who, token, want] of [['signed out', null, 401], ['bad token', 'junk', 401], ['member', member, 403]]) {
@@ -141,7 +143,7 @@ ok(await page.getByRole('button', { name: 'delete', exact: true }).count() === 0
 await tab('+ new event');
 await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T18:10`, points: '50', description: 'Made in a test' });
 const category = page.getByLabel('category');
-ok((await category.locator('option').allInnerTexts()).join() === 'choose a category,GBM,Social', 'category is a fixed list');
+ok((await category.locator('option').allInnerTexts()).join() === 'choose a category,GBM,Social,Workshop', 'category is a fixed list');
 await category.selectOption('Social');
 await page.getByText('public', { exact: true }).click();
 await tab('save');
