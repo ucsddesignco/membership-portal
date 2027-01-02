@@ -54,7 +54,7 @@ export default function Overview({ data: all, openEvent }: { data: AdminData; op
                 type="button"
                 aria-pressed={scale === s}
                 onClick={() => { setScale(s); setPicked(null); }}
-                className={`cursor-pointer px-3 py-2 text-[11px] tracking-[0.1em] uppercase ${scale === s ? 'bg-[#f0f0f0] text-[#0f0f0f]' : 'text-[#999] hover:text-[#f0f0f0]'}`}
+                className={`relative -my-px cursor-pointer border px-3 py-2.5 text-[11px] leading-4 tracking-[0.1em] uppercase first:-ml-px last:-mr-px ${scale === s ? 'z-10 border-white bg-black text-white' : 'border-transparent text-[#999] hover:text-[#f0f0f0]'}`}
               >
                 {s}
               </button>

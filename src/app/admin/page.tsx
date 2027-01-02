@@ -127,8 +127,8 @@ function Admin() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#0f0f0f', color: '#f0f0f0', fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", fontWeight: 300 }}>
-      {/* Top Nav */}
-      <nav className="flex items-center justify-between px-5 py-6 md:px-12" style={{ borderBottom: '1px solid #1f1f1f' }}>
+      {/* Top Nav. The minimum height keeps its size now that the log out button lives below */}
+      <nav className="flex min-h-[87px] items-center px-5 py-6 md:px-12" style={{ borderBottom: '1px solid #1f1f1f' }}>
         <div className="flex items-center gap-3">
           <Link href="/dashboard" className="block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -136,12 +136,9 @@ function Admin() {
           </Link>
           <span style={{ fontSize: 14, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#888' }}>Admin</span>
         </div>
-        {signedOut
-          ? <button style={solidBtn} onClick={() => router.push('/login')}>sign in</button>
-          : <button style={outlineBtn} onClick={logOut}>log out</button>}
       </nav>
 
-      <div className="flex flex-col md:min-h-[calc(100vh-73px)] md:flex-row">
+      <div className="flex flex-col md:min-h-[calc(100vh-87px)] md:flex-row">
         {/* Sidebar */}
         <aside className="flex shrink-0 border-[#1f1f1f] max-md:border-b md:block md:w-[200px] md:border-r md:py-10">
           {TABS.map((tab) => (
@@ -168,10 +165,16 @@ function Admin() {
 
           {activeTab === 'events' && data && !eventId && (
             <div>
-              <h1 style={{ ...headingStyle, marginBottom: 40 }}>events</h1>
-              <button style={{ ...solidBtn, marginBottom: 32 }} onClick={() => setAdding(true)}>
-                + new event
-              </button>
+              <div className="mb-8 flex items-center justify-between gap-4 md:mt-20">
+                <h1 style={headingStyle}>events</h1>
+                {/* The plus has air around it, so 2px less on its side looks even */}
+                <button className="flex items-center gap-2" style={{ ...solidBtn, paddingLeft: 10 }} onClick={() => setAdding(true)}>
+                  <svg className="-translate-y-[0.5px]" width={10} height={10} viewBox="0 0 10 10" stroke="currentColor" strokeWidth={1.2} aria-hidden>
+                    <path d="M5 0v10M0 5h10" />
+                  </svg>
+                  new event
+                </button>
+              </div>
 
               {adding && (
                 <div className="mb-8">
@@ -211,6 +214,13 @@ function Admin() {
             </div>
           )}
         </main>
+
+        {/* Bottom left of the screen on wide ones, and after the page on phones */}
+        <div className="px-5 pb-8 md:fixed md:bottom-8 md:left-0 md:px-8 md:pb-0">
+          {signedOut
+            ? <button style={solidBtn} onClick={() => router.push('/login')}>sign in</button>
+            : <button style={outlineBtn} onClick={logOut}>log out</button>}
+        </div>
       </div>
     </div>
   );
