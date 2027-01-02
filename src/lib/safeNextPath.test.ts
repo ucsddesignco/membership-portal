@@ -21,6 +21,8 @@ describe('safeNextPath', () => {
     'evil.example',
     '//evil.example',
     '///evil.example',
+    '//',
+    '///',
     '/\\evil.example',
     '\\\\evil.example',
     'https://evil.example/path',

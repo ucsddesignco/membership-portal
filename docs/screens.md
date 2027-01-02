@@ -4,13 +4,13 @@ The screens in the app and how you move between them. Any change to a screen or 
 
 ## Map
 
-`/auth/callback` is a redirect, not a screen. Old `/attendance/...` links redirect to the same path without `/attendance`, and `/attendance` alone goes to Landing.
+`/auth/callback` only shows "Signing you in…" while it finishes sign-in, then moves on, so it is not a screen. Old `/attendance/...` links redirect to the same path without `/attendance`, and `/attendance` alone goes to Landing.
 
 ```mermaid
 flowchart TD
   qr(["Event QR code"])
   google(["Google sign-in"])
-  callback{{"/auth/callback (redirect)"}}
+  callback{{"/auth/callback (finishes sign-in)"}}
 
   landing["Landing"]
   privacy["Privacy"]

@@ -13,7 +13,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 - There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in and parts of the admin page.
 - Check-ins are written only by the Next.js route `POST /api/checkin`. It takes the user from their verified token and uses `SUPABASE_SECRET_KEY`, which bypasses row-level security. The rules are in `src/lib/checkin.ts`.
 - `GET /api/admin` and `DELETE /api/admin/events/[id]` use the same secret key (`src/lib/supabaseAdmin.ts`) and require `profiles.is_admin`, checked in `src/lib/adminRequest.ts`. Adding and editing events goes straight to Supabase under its admin policies.
-- Sign-in is Google through Supabase Auth, returning via `src/app/auth/callback`.
+- Sign-in is Google through Supabase Auth, using the PKCE flow: it returns to `src/app/auth/callback`, a page that finishes sign-in in the browser.
 - Local development can also use an email and password form (`DevPasswordLogin.tsx`).
 - The dashboard and events pages share `src/app/(portal)/PortalShell.tsx`, which does one auth check, keeps both mounted and lets you swipe between them. `portalPages.ts` sets their order and menu links.
 
