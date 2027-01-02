@@ -16,6 +16,9 @@ function fakeDb(results: Record<'checkins' | 'feedback', Result>) {
   } as unknown as SupabaseClient
 }
 
+const event = { id: 'e1', event_date: '2027-01-06', active_end: '2027-01-07T03:00:00Z' }
+const open = new Date('2027-01-08T00:00:00Z')
+
 describe('loadFeedbackAccess', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -25,18 +28,24 @@ describe('loadFeedbackAccess', () => {
     ['check-in', broken, found(null)],
     ['feedback', checkin, broken],
   ])('fails, without closing the form, when the %s lookup fails', async (_, checkins, feedback) => {
-    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', 'e1')).toEqual({ state: 'failed' })
+    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', event, open)).toEqual({ state: 'failed' })
   })
 
   it('opens for an attendee who has not sent feedback', async () => {
     const db = fakeDb({ checkins: checkin, feedback: found(null) })
-    expect(await loadFeedbackAccess(db, 'u1', 'e1')).toEqual({ state: 'open', earned: 140 })
+    expect(await loadFeedbackAccess(db, 'u1', event, open)).toEqual({ state: 'open', earned: 140 })
+  })
+
+  it('closes after the deadline', async () => {
+    const db = fakeDb({ checkins: checkin, feedback: found(null) })
+    const late = new Date('2027-01-17T00:00:00Z')
+    expect(await loadFeedbackAccess(db, 'u1', event, late)).toEqual({ state: 'closed' })
   })
 
   it.each([
     ['did not attend', found(null), found(null)],
     ['already sent it', checkin, found({ id: 'f1' })],
   ])('closes for a member who %s', async (_, checkins, feedback) => {
-    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', 'e1')).toEqual({ state: 'closed' })
+    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', event, open)).toEqual({ state: 'closed' })
   })
 })

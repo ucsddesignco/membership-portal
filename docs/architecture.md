@@ -23,7 +23,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 | `/e/[slug]` | Event check-in |
 | `/dashboard` | A member's points and events attended |
 | `/events` | All dated events, newest first, marked attended, upcoming or missed |
-| `/events/[slug]/feedback` | Feedback form for an attended event, once per member |
+| `/events/[slug]/feedback` | Feedback form for an attended event, once per member, until 9 days after it ends |
 | `/attendance/...` | Old links and printed QR codes. `next.config.ts` redirects them to the same path without `/attendance` |
 | `/login` | Sign-in |
 | `/admin` | Admins see charts, members, each event's attendance and feedback, and add, edit or delete events. The view is kept in the query (`?tab=`, `event=`, `edit=`) |
@@ -36,6 +36,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 - `SECURITY DEFINER` functions are not executable by API users; the server calls `is_allowed_email` with the secret key
 - `event-thumbnails` is a public bucket: files load by URL, and only admins can list them
 - Sending feedback is worth 20 points. Members can't edit it after sending.
+- Feedback can be sent until 9 days after the event ends. The database enforces it; `src/lib/feedbackWindow.ts` shows it
 - Feedback exports for the board: see `README.md`
 - Upcoming rule and points total: `src/lib/events.ts`
 - Streak and bonus rules: `src/lib/streak.ts`

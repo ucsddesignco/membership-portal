@@ -17,6 +17,8 @@ type FeedbackEvent = {
   thumbnail_url: string | null
   description: string | null
   category: string | null
+  event_date: string | null
+  active_end: string | null
 }
 
 const MAX_LENGTH = 2000
@@ -59,7 +61,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
         return
       }
 
-      const access = await loadFeedbackAccess(supabase, user.id, event.id)
+      const access = await loadFeedbackAccess(supabase, user.id, event, new Date())
 
       if (access.state === 'failed') {
         setLoadFailed(true)
@@ -76,7 +78,7 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
     }
 
     init()
-  }, [event.id, router, attempt])
+  }, [event, router, attempt])
 
   const complete = rating > 0 && liked.trim() !== '' && improve.trim() !== '' && wouldReturn !== null
 
@@ -98,8 +100,8 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
     if (!error) {
       setPendingReward(FEEDBACK_POINTS)
       router.replace('/dashboard')
-    } else if (error.code === '23505') {
-      // Already submitted, e.g. from another tab
+    } else if (error.code === '23505' || error.code === '42501') {
+      // Already submitted, e.g. from another tab, or the deadline passed while the form was open
       router.replace('/events')
     } else {
       setStatus('error')

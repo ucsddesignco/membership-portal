@@ -46,7 +46,7 @@ flowchart TD
   events -->|Feedback button| feedback
   feedback -->|Back| events
   feedback -->|submitted| dashboard
-  feedback -->|"not attended or already sent"| events
+  feedback -->|"not attended, already sent or closed"| events
   feedback -->|signed out or not ucsd.edu| signin
   feedback -->|logo| dashboard
   events -->|logo| dashboard
@@ -72,8 +72,8 @@ flowchart TD
 | Check-in | page | `/e/[slug]` | `e/[slug]/page.tsx`, `CheckinButton.tsx` | Anyone with the event link | Event not found; loading; load error with Try again; signed out; ready; checking in; error (not started, ended, already checked in, account not allowed, other) | live |
 | Check-in success | takeover | same as Check-in | `e/[slug]/ThanksForAttending.tsx` | Signed-in member who has checked in to this event | Streak count (only with a bonus); points counting up; streak bonus (only with a bonus); done, with Go to Dashboard | live |
 | Dashboard | panel | `/dashboard` | `dashboard/DashboardPanel.tsx` | Signed-in `@ucsd.edu` member (any signed-in user in local development) | Loading; points and events attended; load error; after sending feedback, a +20pts that flies into the total and the points counting up from the old total | live |
-| Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full, and a GBM, Social or Workshop badge shows above the description), and if attended shows Feedback or Sent | live |
-| Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
+| Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full, and a GBM, Social or Workshop badge shows above the description), and if attended shows Sent, or a Feedback button with the closing date and time, or Feedback closed | live |
+| Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback, until 9 days after the event ends | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | live |
 | Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |
 | Admin | page | `/admin` | `admin/page.tsx` | Member with `is_admin`, from the Admin link in the Side menu. Others are sent to Dashboard, or to Sign-in if signed out | Loading; load error; Overview (four tiles that switch one panel: member, turnout and retention charts and an event timeline, by quarter, school year or all years), Members tab (search; filter buttons that show what they are set to: attendance, last active, event, quarter joined and role; sorting either way by the name, events and points column titles; no matches), Events tab; new event form; event page (upcoming, live or ended, with attendees and feedback tabs; event not found); edit screen with save errors and a delete confirmation, refused when the event has check-ins; new events are private until made public, which asks for confirmation; signed out while on the page (sign in button); log-out error | live |

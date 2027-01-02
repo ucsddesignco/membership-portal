@@ -18,7 +18,7 @@ export default async function FeedbackPage({
 
   const { data: event, error } = await supabase
     .from('events')
-    .select('id, slug, name, thumbnail_url, description, category')
+    .select('id, slug, name, thumbnail_url, description, category, event_date, active_end')
     .eq('slug', slug)
     .single()
 
