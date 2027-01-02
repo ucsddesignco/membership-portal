@@ -353,6 +353,21 @@ await tab('yes, make public');
 await page.getByRole('heading', { name: 'Secret Draft' }).waitFor();
 ok((await rest('/rest/v1/events?slug=eq.secret-draft', { key: anon, token: await tokenFor('b@test.dev') })).data.length === 1, 'member sees it once public');
 
+// Drafts are listed on the overview, marked, without being counted
+await rest('/rest/v1/events', { method: 'POST', body: { slug: 'idea-night', name: 'Idea Night', points: 10, is_public: false } });
+await page.goto(APP + '/admin');
+const tile = page.getByRole('button', { name: /total events/ });
+await tile.click();
+const counted = await tile.innerText();
+const draftRow = page.getByTestId('panel').getByRole('button', { name: /Idea Night/ });
+ok((await draftRow.innerText()).includes('draft · no date yet'), 'undated draft is listed');
+ok((await draftRow.locator('span[aria-hidden]').getAttribute('class')).includes('#E799B3'), 'draft has a pink dot');
+await rest('/rest/v1/events?slug=eq.idea-night', { method: 'DELETE' });
+await page.reload();
+await tile.click();
+await page.getByTestId('panel').getByRole('listitem').first().waitFor();
+ok(await tile.innerText() === counted, 'drafts are not counted', counted);
+
 // Signing out elsewhere turns log out into sign in
 const other = await page.context().newPage();
 await other.goto(APP + '/admin');

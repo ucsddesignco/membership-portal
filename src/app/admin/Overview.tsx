@@ -12,9 +12,7 @@ type Metric = 'members' | 'active' | 'events' | 'retention';
 
 const SCALES: Scale[] = ['quarter', 'year', 'all'];
 
-export default function Overview({ data: all, openEvent }: { data: AdminData; openEvent: (id: string) => void }) {
-  // Private events are drafts, so they aren't counted or charted
-  const data = { ...all, events: all.events.filter((e) => e.is_public) };
+export default function Overview({ data, openEvent }: { data: AdminData; openEvent: (id: string) => void }) {
   // Read on every render, so a refresh moves past events and into new quarters
   const now = new Date();
   const [metric, setMetric] = useState<Metric>('members');
@@ -24,7 +22,8 @@ export default function Overview({ data: all, openEvent }: { data: AdminData; op
 
   const periods = periodsFor(scale, data.events, now);
   const found = periods.findIndex((p) => p.label === picked);
-  const index = found >= 0 ? found : defaultIndex(periods, data.events, now);
+  // Drafts can be stepped to, but don't decide where the page opens
+  const index = found >= 0 ? found : defaultIndex(periods, data.events.filter((e) => e.is_public), now);
   const period = periods[index];
   const view = overview(data, period, scale, now);
 
@@ -129,17 +128,22 @@ function Timeline({ events, now, openEvent }: { events: AdminData['events']; now
     <ul className="h-full overflow-y-auto">
       {events.map((event, i) => {
         const status = eventStatus(event, now);
+        const day = eventDay(event);
+        const draft = !event.is_public;
+        // Pink for a draft, white for a published event; filled once it has started
+        const colour = draft ? 'border-[#E799B3]' : 'border-[#f0f0f0]';
+        const fill = status === 'upcoming' ? '' : draft ? 'bg-[#E799B3]' : 'bg-[#f0f0f0]';
         return (
           <Fragment key={event.id}>
             {i === next && marker}
             <li>
               <button type="button" onClick={() => openEvent(event.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-4 text-left text-[13px] hover:bg-[#1c1c1c]">
                 <span className="w-14 shrink-0 text-xs text-[#999]">
-                  {new Date(`${eventDay(event)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}
+                  {day ? new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '–'}
                 </span>
-                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full border border-[#f0f0f0] ${status === 'upcoming' ? '' : 'bg-[#f0f0f0]'}`} />
+                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full border ${colour} ${fill}`} />
                 <span className={`min-w-0 flex-1 truncate ${status === 'upcoming' ? '' : 'text-[#aaa]'}`}>{event.name}</span>
-                <span className="shrink-0 pr-2 text-xs text-[#999]">{status === 'ended' ? `${event.attendees} checked in` : status}</span>
+                <span className="shrink-0 pr-2 text-xs text-[#999]">{draft ? (day ? 'draft' : 'draft · no date yet') : status === 'ended' ? `${event.attendees} checked in` : status}</span>
               </button>
             </li>
           </Fragment>
