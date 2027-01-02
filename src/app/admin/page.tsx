@@ -9,8 +9,9 @@ import { supabase } from '@/lib/supabaseClient';
 import EventDetail from './EventDetail';
 import EventEdit from './EventEdit';
 import EventFormFields from './EventFormFields';
+import EventMeta from './EventMeta';
 import MemberList from './MemberList';
-import { AdminError, adminFetch, dateTime, messageOf } from './fetch';
+import { AdminError, adminFetch, messageOf } from './fetch';
 import Overview from './Overview';
 import PrivateTag from './PrivateTag';
 import Stars from './Stars';
@@ -185,12 +186,13 @@ function Admin() {
               {/* Drafts first, so they're easy to find */}
               {[...data.events].sort((a, b) => Number(a.is_public) - Number(b.is_public)).map((event) => (
                 <div key={event.id} data-testid="event" className="flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between" style={{ borderBottom: '1px solid #1a1a1a' }}>
-                  <button type="button" onClick={() => openEvent(event.id)} className="min-w-0 flex-1 cursor-pointer text-left break-words hover:opacity-70">
-                    <span className="block" style={{ fontSize: 16, marginBottom: 6 }}>{event.name}{!event.is_public && <PrivateTag />}</span>
-                    <span className="block" style={{ fontSize: 12, color: '#888', letterSpacing: '0.06em' }}>
-                      {dateTime(event.active_start)} · {event.points} points · /e/{event.slug}
-                    </span>
-                  </button>
+                  {/* The name's click area covers the line below it too. The copy button sits above it, not inside. */}
+                  <div className="relative min-w-0 flex-1">
+                    <button type="button" onClick={() => openEvent(event.id)} className="peer block w-full cursor-pointer text-left break-words after:absolute after:inset-0 after:z-[1] hover:*:opacity-70">
+                      <span className="block" style={{ fontSize: 16, marginBottom: 6 }}>{event.name}{!event.is_public && <PrivateTag />}</span>
+                    </button>
+                    <EventMeta event={event} className="peer-hover:[&>span:first-child]:opacity-70" />
+                  </div>
                   <div className="flex shrink-0 items-center gap-4 md:gap-6">
                     <Stars rating={feedbackFor(data.feedback, event.id)?.average ?? null} />
                     <div className="w-[90px]" style={{ fontSize: 12, color: '#888' }}>{event.attendees} checked in</div>
