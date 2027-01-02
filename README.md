@@ -117,7 +117,7 @@ supabase migration new describe_your_change   # creates an empty .sql file
 supabase db reset                             # apply it locally and test
 ```
 
-Commit the migration with the code that needs it. Add `enable row level security` and policies for any new table. Applying a migration to production is a separate step: ask the dev lead, and don't run `supabase db push` yourself.
+Commit the migration with the code that needs it. Add `enable row level security` and policies for any new table. Applying a migration to production is a separate step: follow [Applying migrations to production](#applying-migrations-to-production).
 
 Check-ins are recorded only by the server route `src/app/api/checkin`; the browser can't insert them.
 
@@ -152,13 +152,83 @@ The site is hosted on Netlify as the `dco-attendance` project and is live at htt
 
 > **Previews use the production database.** Anything you save on a preview is real data. Test check-ins and other writes locally instead.
 
-Merging does **not** apply database migrations. If your pull request adds one:
+Merging does **not** apply database migrations. If your pull request adds one, apply it yourself with the steps below.
 
-1. Say in the pull request whether it must be applied before or after the code deploys. Apply it before if the new code needs it, and after if it would break the code that is live now.
-2. Ask the dev lead to apply it to production.
-3. After the deploy and the migration are both done, check the change on the live site.
+### Applying migrations to production
 
-For an example of a rollout in a set order, see [`docs/decisions/2026-12-28-server-check-in.md`](docs/decisions/2026-12-28-server-check-in.md).
+You need access to the production Supabase project, Docker running, and an approved pull request with passing checks. Only one person should do this at a time, so tell the team before you start.
+
+**1. Choose the order.** Say in the pull request which one applies:
+
+- **Before merging:** the new code needs the migration. This is the usual case. Push from the pull request's branch.
+- **After merging:** the migration would break the code that is live now. Merge, wait for the deploy, then push from `main`.
+
+If a pull request needs both, split it in two.
+
+**2. Get the latest code.** An old checkout can push an old version of a migration.
+
+```bash
+git fetch origin
+git switch <branch>
+git pull
+git merge origin/main   # if this brings in anything, push it and let the checks pass again
+```
+
+**3. Link to production.** The project ref is in the Supabase dashboard URL. Each checkout or worktree needs its own link.
+
+```bash
+supabase login
+supabase link --project-ref <project-ref>
+```
+
+**4. Do a dry run.** This changes nothing.
+
+```bash
+supabase db push --linked --dry-run
+```
+
+**Continue only if it lists exactly the migrations in your pull request.** Otherwise, see [If something looks wrong](#if-something-looks-wrong).
+
+**5. Back up the data.**
+
+```bash
+supabase db dump --linked --data-only -f ~/portal-backup.sql
+```
+
+This file holds member data and sign-in records. Keep it outside the repo, don't share it, and delete it once the release is checked.
+
+**6. Push.** Read the list again before you confirm.
+
+```bash
+supabase db push --linked
+```
+
+**7. Check it.** Your migrations should now show under both local and remote:
+
+```bash
+supabase migration list --linked
+```
+
+If you pushed before merging, merge right away so the live code matches the database. Once the deploy finishes, check the change on the live site.
+
+Always include `--linked`. Without it, version 3 of the Supabase CLI uses your local database instead. Never add `--include-seed`, which would load test data into production.
+
+### If something looks wrong
+
+Stop before pushing. If you aren't sure which case you have, ask the team.
+
+- **The dry run lists someone else's migration.** Either it was never applied, or it was run by hand and not recorded. Check production for what it changes (the table, column, policy or function).
+  - **Not there:** ask its author before applying it. A push applies everything on the list.
+  - **All of it is there:** record it, then repeat the dry run. This only updates the history and doesn't run any SQL, so a wrong entry means the migration gets skipped.
+
+    ```bash
+    supabase migration repair --linked --status applied <version>   # the number at the start of the file name
+    ```
+
+- **It says to rerun with `--include-all`.** Your migration is dated earlier than one already in production. Don't add the flag just to get past the error. If your migration isn't on `main` and hasn't been applied, rename the file with a newer timestamp, test it locally with `supabase db reset`, and start again.
+- **Production has migrations you don't have locally.** Your branch is probably behind, so repeat step 2.
+- **The push fails partway.** The migration that failed is normally undone, but the ones before it stay applied. Run `supabase migration list --linked` to see where it stopped, and don't merge until it's fixed.
+- **A migration was applied but is wrong.** Don't edit it. Add a new migration that fixes it.
 
 ## Stopping and troubleshooting
 
