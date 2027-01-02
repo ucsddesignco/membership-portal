@@ -71,7 +71,7 @@ Every test account uses the password `password123`. Sign in with the **Local dev
 | `b@test.dev` | Missed `streak-past-3` | 100 points + 40 bonus (streak of 3, 1.4x) |
 | `c@test.dev` | Attended nothing | 100 points, no bonus |
 
-The app has no sign-out button, so use a separate private window for each account.
+Only the admin page has a log out button, so use a separate private window for each account.
 
 Things to check:
 
@@ -147,10 +147,10 @@ The tests are in `supabase/tests/database/`. Add one when you add or change a po
 
 The site is hosted on Netlify as the `dco-attendance` project and is live at https://attendance.designatucsd.com. Build settings and environment variables are set in Netlify, not in this repo.
 
-- **Pull requests:** Netlify builds a preview of each one and comments the link on it.
+- **Pull requests:** deploy previews are turned off, so test your changes locally.
 - **Production:** merging to `main` deploys the live site. Don't push to `main` directly.
 
-> **Previews use the production database.** Anything you save on a preview is real data. Test check-ins and other writes locally instead.
+Previews are off because they used the production database, and Google sign-in on a preview sent people back to the live site. Turning them back on needs a separate test database and preview addresses allowed in Supabase's sign-in redirect URLs.
 
 Merging does **not** apply database migrations. If your pull request adds one, apply it yourself with the steps below.
 
@@ -262,6 +262,7 @@ These keep teammates and coding agents working from the same information.
 | --- | --- |
 | `AGENTS.md` | Rules coding agents follow. `CLAUDE.md` imports it. |
 | `docs/architecture.md` | How the app on `main` fits together |
+| `docs/screens.md` | Every screen and how you get between them |
 | `docs/decisions/` | One file per major decision, with the reason |
 
 ### Making a decision
@@ -279,6 +280,8 @@ If your change makes `docs/architecture.md` wrong, update it in the same pull re
 - **Pull request check:** `decision-check` fails if a pull request changes a watched file without adding or updating a decision file. Watched: `supabase/migrations/`, `supabase/config.toml`, `package.json`, `pnpm-workspace.yaml`, `next.config.ts`, `src/app/api/`, `src/app/auth/` and `src/lib/supabase*`. If no decision was involved, add the `no-decision` label.
 
 The same check also shows a warning, without failing, when a pull request adds watched files but doesn't update `docs/architecture.md`.
+
+It also warns when a pull request adds, removes or renames a screen file without updating `docs/screens.md`.
 
 The check can't catch decisions that never reach a pull request, so write them down.
 
