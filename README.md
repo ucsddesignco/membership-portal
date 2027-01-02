@@ -244,10 +244,10 @@ supabase stop     # stop the containers; local data is kept
 
 ## Exporting event feedback
 
-Feedback answers are anonymous in the export. Use these steps to pull them into Google Sheets for board meetings:
+Feedback answers are stored without the member who wrote them. Use these steps to pull them into Google Sheets for board meetings:
 
 1. In the Supabase dashboard, open the **SQL Editor** and run one of these:
-   - `select * from feedback_export;` gives every response: date, event, type, rating, would come again, and the three written answers.
+   - `select * from feedback_export;` gives every response: date, event, type, rating, would come again, and the three written answers. The order within an event is random.
    - `select * from feedback_summary;` gives one row per event: response count, average rating, and % who would come again.
 2. Click **Export → CSV**.
 3. In Google Sheets, go to **File → Import → Upload**, then choose **Replace current sheet**. Keeping one tab per export works well.

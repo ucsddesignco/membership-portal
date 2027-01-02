@@ -60,7 +60,8 @@ describe('summarize', () => {
     [profile('a'), profile('b'), profile('c')],
     new Map([['a', 'a@ucsd.edu'], ['b', 'b@ucsd.edu']]),
     [checkin('b', 'old', '2026-01-02T00:00:00Z'), checkin('b', 'new', '2026-06-29T00:00:00Z')],
-    [{ user_id: 'b', event_id: 'old', points_awarded: 20, rating: 4, liked: 'x', improve: 'y', suggestions: null, would_return: true }],
+    [{ user_id: 'b', points_awarded: 20 }],
+    [{ event_id: 'old', rating: 4, liked: 'x', improve: 'y', suggestions: null, would_return: true }],
     [
       event('old', '2026-01-02T00:00:00Z', '2026-01-02T02:00:00Z'),
       event('none', null, null),

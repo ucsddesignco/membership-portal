@@ -20,7 +20,7 @@ export async function loadFeedbackAccess(
       .eq('user_id', userId)
       .eq('event_id', event.id)
       .maybeSingle(),
-    db.from('feedback').select('id').eq('user_id', userId).eq('event_id', event.id).maybeSingle(),
+    db.from('feedback_sends').select('event_id').eq('user_id', userId).eq('event_id', event.id).maybeSingle(),
   ])
 
   // A failed lookup says nothing about whether they attended

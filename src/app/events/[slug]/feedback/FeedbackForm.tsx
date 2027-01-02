@@ -87,8 +87,8 @@ export default function FeedbackForm({ event }: { event: FeedbackEvent }) {
     if (!user || !complete || status === 'loading') return
     setStatus('loading')
 
-    const { error } = await supabase.from('feedback').insert({
-      user_id: user.id,
+    // The database stores the answers without the member, and separately that they sent feedback
+    const { error } = await supabase.rpc('send_feedback', {
       event_id: event.id,
       rating,
       liked: liked.trim(),

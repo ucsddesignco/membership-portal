@@ -21,8 +21,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
 create function pg_temp.send(event uuid) returns text language sql as $$
-  select format('insert into public.feedback (user_id, event_id, rating, liked, improve, would_return)
-    values (%L, %L, 5, ''a'', ''b'', true)', '11111111-1111-1111-1111-111111111111', event)
+  select format('select public.send_feedback(%L, 5::smallint, ''a'', ''b'', true)', event)
 $$;
 
 select lives_ok(pg_temp.send('22222222-0000-0000-0000-000000000001'), 'open just before 9 days');

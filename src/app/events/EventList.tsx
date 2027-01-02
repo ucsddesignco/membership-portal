@@ -62,7 +62,7 @@ function EventList({ user, active }: PortalPanelProps) {
           .from('checkins')
           .select('event_id, points_awarded, bonus_points')
           .eq('user_id', userId),
-        supabase.from('feedback').select('event_id').eq('user_id', userId),
+        supabase.from('feedback_sends').select('event_id').eq('user_id', userId),
       ])
 
       if (eventRows.error || checkins.error || feedback.error) {

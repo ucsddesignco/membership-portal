@@ -1,5 +1,5 @@
 // How long members can send feedback. The database enforces the same rule:
-// supabase/migrations/20270102000000_feedback_window.sql
+// supabase/migrations/20270102020000_anonymous_feedback.sql
 export const FEEDBACK_DAYS = 9
 
 export type EventTimes = { event_date: string | null; active_end: string | null }

@@ -109,8 +109,11 @@ update public.events set category = 'Social' where slug = 'slime-social-26';
 
 -- A already sent feedback for Intro to Design, so the Sent state shows without submitting
 
-insert into public.feedback (user_id, event_id, rating, liked, improve, would_return, suggestions)
-select '00000000-0000-0000-0000-0000000000a1', id, 4,
+insert into public.feedback_sends (user_id, event_id)
+select '00000000-0000-0000-0000-0000000000a1', id from public.events where slug = 'intro-to-design-26';
+
+insert into public.feedback (event_id, rating, liked, improve, would_return, suggestions)
+select id, 4,
   'Clear intro to the fundamentals, and the examples were fun.',
   'It ran a little long. A short break halfway through would help.',
   true, 'More hands-on mini exercises.'

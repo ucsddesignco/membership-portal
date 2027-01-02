@@ -39,10 +39,14 @@ export type AttendanceRow = {
   checked_in_at: string;
 };
 
-export type FeedbackRow = {
+// Who has sent feedback, which is stored apart from the answers
+export type SendRow = {
   user_id: string;
-  event_id: string;
   points_awarded: number;
+};
+
+export type FeedbackRow = {
+  event_id: string;
   rating: number;
   liked: string;
   improve: string;
@@ -99,6 +103,7 @@ export function summarize(
   // From sign-in, by user id. profiles.email can be edited by the member.
   emails: Map<string, string>,
   checkins: AttendanceRow[],
+  sends: SendRow[],
   feedback: FeedbackRow[],
   events: EventRow[],
   now: Date,
@@ -117,7 +122,7 @@ export function summarize(
     if (Date.parse(c.checked_in_at) >= activeSince) active.add(c.user_id);
   }
   // Feedback earns points too, as in totalPoints (events.ts)
-  for (const f of feedback) {
+  for (const f of sends) {
     const total = totals.get(f.user_id) ?? { events: 0, points: 0 };
     total.points += f.points_awarded;
     totals.set(f.user_id, total);

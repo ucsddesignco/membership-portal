@@ -7,9 +7,9 @@ const found = (data: unknown): Result => ({ data, error: null })
 const broken: Result = { data: null, error: { message: 'network down' } }
 const checkin = found({ points_awarded: 100, bonus_points: 40 })
 
-function fakeDb(results: Record<'checkins' | 'feedback', Result>) {
+function fakeDb(results: Record<'checkins' | 'feedback_sends', Result>) {
   return {
-    from: (table: 'checkins' | 'feedback') => {
+    from: (table: 'checkins' | 'feedback_sends') => {
       const query = { select: () => query, eq: () => query, maybeSingle: async () => results[table] }
       return query
     },
@@ -28,24 +28,24 @@ describe('loadFeedbackAccess', () => {
     ['check-in', broken, found(null)],
     ['feedback', checkin, broken],
   ])('fails, without closing the form, when the %s lookup fails', async (_, checkins, feedback) => {
-    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', event, open)).toEqual({ state: 'failed' })
+    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback_sends: feedback }), 'u1', event, open)).toEqual({ state: 'failed' })
   })
 
   it('opens for an attendee who has not sent feedback', async () => {
-    const db = fakeDb({ checkins: checkin, feedback: found(null) })
+    const db = fakeDb({ checkins: checkin, feedback_sends: found(null) })
     expect(await loadFeedbackAccess(db, 'u1', event, open)).toEqual({ state: 'open', earned: 140 })
   })
 
   it('closes after the deadline', async () => {
-    const db = fakeDb({ checkins: checkin, feedback: found(null) })
+    const db = fakeDb({ checkins: checkin, feedback_sends: found(null) })
     const late = new Date('2027-01-17T00:00:00Z')
     expect(await loadFeedbackAccess(db, 'u1', event, late)).toEqual({ state: 'closed' })
   })
 
   it.each([
     ['did not attend', found(null), found(null)],
-    ['already sent it', checkin, found({ id: 'f1' })],
+    ['already sent it', checkin, found({ event_id: 'e1' })],
   ])('closes for a member who %s', async (_, checkins, feedback) => {
-    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback }), 'u1', event, open)).toEqual({ state: 'closed' })
+    expect(await loadFeedbackAccess(fakeDb({ checkins, feedback_sends: feedback }), 'u1', event, open)).toEqual({ state: 'closed' })
   })
 })
