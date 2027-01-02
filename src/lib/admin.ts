@@ -202,13 +202,13 @@ export function trimSlug(slug: string): string {
   return slug.replace(/^-+|-+$/g, '');
 }
 
-// The other end of an event, 2 hours from the one entered and on the same day.
+// The other end of an event, an hour and a half from the one entered and on the same day.
 // Both are datetime-local values.
 export function otherTime(value: string, entered: 'start' | 'end'): string {
   const [date, time] = value.split('T');
   if (!time) return '';
   const [hours, minutes] = time.split(':').map(Number);
-  const shifted = hours * 60 + minutes + (entered === 'start' ? 120 : -120);
+  const shifted = hours * 60 + minutes + (entered === 'start' ? 90 : -90);
   const total = Math.min(Math.max(shifted, 0), 23 * 60 + 59);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date}T${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
