@@ -6,8 +6,8 @@ Describes what is on `main`. Update it in the PR that changes it.
 - Next.js (App Router) and React, TypeScript, Tailwind CSS
 - Supabase for the database and auth
 - Vitest for tests, pnpm for packages
-- Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database, and CI doesn't run them.
-- CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`
+- Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database. CI runs them on every pull request.
+- CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`. On pull requests it also fails if an existing migration changed
 
 ## How it fits together
 - There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in and parts of the admin page.
@@ -26,7 +26,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 | `/events/[slug]/feedback` | Feedback form for an attended event, once per member |
 | `/attendance/...` | Old links and printed QR codes. `next.config.ts` redirects them to the same path without `/attendance` |
 | `/login` | Sign-in |
-| `/admin` | Admins see totals and members, and add, edit or delete events |
+| `/admin` | Admins see charts, members, each event's attendance and feedback, and add, edit or delete events. The view is kept in the query (`?tab=`, `event=`, `edit=`) |
 
 ## Data
 - Tables used: `profiles`, `events`, `checkins`, `feedback`, `allowed_email_domains`
@@ -39,6 +39,9 @@ Describes what is on `main`. Update it in the PR that changes it.
 - Feedback exports for the board: see `README.md`
 - Upcoming rule and points total: `src/lib/events.ts`
 - Streak and bonus rules: `src/lib/streak.ts`
+- Admin chart numbers, including retention rate and how dates map to quarters: `src/lib/adminStats.ts`
+- The open admin page reloads its data on each change of view, when the window regains focus and every minute (every 10 seconds on an event that hasn't ended)
+- `GET /api/admin` also returns check-ins and feedback answers. Feedback is sent without who wrote it
 - `supabase/migrations/20261226000000_events_feedback.sql` adds `events.description`, `events.category`, the `feedback` table, its row-level security policies and the export views. It is safe to run more than once, and is not applied to production automatically.
 - Local test data: `supabase/seed.sql`. `supabase/seeds/streak.sql` adds streak data (`pnpm db:seed:streak`).
 - The base schema is `supabase/migrations/20261223224432_remote_schema.sql`, rebuilt from production. Mark it as applied in production; don't run it there.

@@ -37,3 +37,58 @@ jobs:
       # A fresh runner applies every migration and the seed here
       - run: supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,realtime
       - run: supabase test db
+
+  migrations:
+    name: Old migrations are unchanged
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Anything but an added file means a migration that may already be applied was touched
+          changed=$(git diff --name-status --no-renames "$BASE...HEAD" -- supabase/migrations | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "Add a new migration instead of changing these:"
+            echo "$changed"
+            exit 1
+          fi
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The tests type event times the way a San Diego admin would
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.119.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,realtime
+      - name: Point the app at the local database
+        run: |
+          eval "$(supabase status -o env)"
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_ANON_KEY=%s\nSUPABASE_SECRET_KEY=%s\n' \
+            "$API_URL" "$ANON_KEY" "$SERVICE_ROLE_KEY" > .env.local
+      - name: Start the app
+        # The dev server, because the local password sign-in only exists there
+        run: |
+          pnpm dev > dev.log 2>&1 &
+          curl --silent --fail --retry 60 --retry-delay 2 --retry-connrefused -o /dev/null http://localhost:3000/login
+      - run: pnpm test:e2e
+      - if: failure()
+        run: cat dev.log

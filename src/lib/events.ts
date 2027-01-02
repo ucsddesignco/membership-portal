@@ -9,10 +9,11 @@ export function isUpcoming(
   return event.active_end !== null && new Date(event.active_end).getTime() > now.getTime();
 }
 
-export const EVENT_CATEGORIES = ["GBM", "Social"] as const;
+// A new one also needs a migration that adds it to the events_category_known constraint
+export const EVENT_CATEGORIES = ["GBM", "Social", "Workshop"] as const;
 
 // The badge for an event's category, or null if it has none of the known ones.
-// Admins type the category by hand, so ignore case and stray spaces.
+// Ignores case and stray spaces, for rows saved before the database limited the values.
 export function badgeLabel(category: string | null): (typeof EVENT_CATEGORIES)[number] | null {
   const typed = category?.trim().toLowerCase();
   return EVENT_CATEGORIES.find((known) => known.toLowerCase() === typed) ?? null;

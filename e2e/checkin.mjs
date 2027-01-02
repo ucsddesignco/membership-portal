@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('..', import.meta.url));
 const SHOTS = R + 'e2e/screenshots';
 const env = Object.fromEntries(fs.readFileSync(R + '.env.local', 'utf8').split('\n').filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/"/g, '')]));
-const SB = env.NEXT_PUBLIC_SUPABASE_URL, APP = 'http://localhost:3000';
+const SB = env.NEXT_PUBLIC_SUPABASE_URL, APP = process.env.APP ?? 'http://localhost:3000';
 if (!['127.0.0.1', 'localhost'].includes(new URL(SB).hostname)) throw new Error('not local');
 const anon = env.NEXT_PUBLIC_SUPABASE_ANON_KEY, secret = env.SUPABASE_SECRET_KEY;
 let fails = 0, n = 0;

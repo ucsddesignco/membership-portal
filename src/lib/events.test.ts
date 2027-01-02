@@ -55,7 +55,8 @@ describe("badgeLabel", () => {
   });
 
   it("is null for any other category and none", () => {
-    expect(badgeLabel("Workshop")).toBeNull();
+    expect(badgeLabel("workshop ")).toBe("Workshop");
+    expect(badgeLabel("Gala")).toBeNull();
     expect(badgeLabel(null)).toBeNull();
   });
 });

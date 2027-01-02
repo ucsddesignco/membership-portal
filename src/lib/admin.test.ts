@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   authorizeAdmin,
   fetchAll,
+  changedValues,
   parseEventForm,
   summarize,
   toLocalInput,
   type AdminStore,
+  type EventForm,
 } from './admin';
 
 const store: AdminStore = {
@@ -41,6 +43,7 @@ describe('summarize', () => {
     active_start: start,
     active_end: end,
     counts_toward_streak: false,
+    is_public: true,
     description: null,
     category: null,
     thumbnail_url: null,
@@ -57,7 +60,7 @@ describe('summarize', () => {
     [profile('a'), profile('b'), profile('c')],
     new Map([['a', 'a@ucsd.edu'], ['b', 'b@ucsd.edu']]),
     [checkin('b', 'old', '2026-01-02T00:00:00Z'), checkin('b', 'new', '2026-06-29T00:00:00Z')],
-    [{ user_id: 'b', points_awarded: 20 }],
+    [{ user_id: 'b', event_id: 'old', points_awarded: 20, rating: 4, liked: 'x', improve: 'y', suggestions: null, would_return: true }],
     [
       event('old', '2026-01-02T00:00:00Z', '2026-01-02T02:00:00Z'),
       event('none', null, null),
@@ -109,8 +112,9 @@ describe('parseEventForm', () => {
     end: '2026-06-01T19:00',
     countsTowardStreak: true,
     description: ' Meet the board ',
-    category: ' ',
+    category: 'gbm',
     thumbnailUrl: '',
+    isPublic: true,
   };
 
   it('returns database values', () => {
@@ -120,8 +124,13 @@ describe('parseEventForm', () => {
   });
   it('trims optional fields and stores blanks as null', () => {
     expect(parseEventForm(form)).toMatchObject({
-      values: { description: 'Meet the board', category: null, thumbnail_url: null },
+      values: { description: 'Meet the board', category: 'GBM', thumbnail_url: null },
     });
+  });
+  it('needs a known category to be public, but not as a draft', () => {
+    expect(parseEventForm({ ...form, category: '' })).toMatchObject({ ok: false, error: 'Choose a category.' });
+    expect(parseEventForm({ ...form, category: 'Gala', isPublic: false })).toMatchObject({ ok: false });
+    expect(parseEventForm({ ...form, category: '', isPublic: false })).toMatchObject({ values: { category: null } });
   });
   it('dates the event in San Diego time', () => {
     // 05:00 UTC on Jan 6 is the evening of Jan 5 in San Diego
@@ -140,5 +149,22 @@ describe('parseEventForm', () => {
     { end: '2026-06-01T18:29' },
   ])('rejects %o', (change) => {
     expect(parseEventForm({ ...form, ...change }).ok).toBe(false);
+  });
+});
+
+describe('drafts and partial saves', () => {
+  const draft: EventForm = {
+    name: 'Draft', slug: 'draft', points: '100', start: '', end: '', countsTowardStreak: false,
+    description: '', category: '', thumbnailUrl: '', isPublic: false,
+  };
+  it('saves a private event without times, but not a public one', () => {
+    expect(parseEventForm(draft)).toMatchObject({ ok: true, values: { active_start: null, event_date: null, is_public: false } });
+    expect(parseEventForm({ ...draft, isPublic: true })).toMatchObject({ ok: false });
+    expect(parseEventForm({ ...draft, start: '2027-01-10T18:00' })).toMatchObject({ ok: false });
+  });
+  it('sends only the edited fields', () => {
+    const after = { ...draft, description: 'Copy' };
+    const parsed = parseEventForm(after);
+    expect(parsed.ok && changedValues(draft, after, parsed.values)).toEqual({ description: 'Copy' });
   });
 });
