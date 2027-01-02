@@ -245,7 +245,8 @@ export function parseEventForm(
   const category = badgeLabel(form.category);
   if (!category && (form.isPublic || form.category.trim())) return fail('Choose a category.');
   const thumbnailUrl = form.thumbnailUrl.trim();
-  if (thumbnailUrl && !/^https:\/\/\S+$/.test(thumbnailUrl)) {
+  // A local database serves uploads over http
+  if (thumbnailUrl && !/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost):)\S+$/.test(thumbnailUrl)) {
     return fail('The image link must start with https://');
   }
 

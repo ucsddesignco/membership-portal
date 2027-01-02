@@ -3,9 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { AdminData } from '@/lib/admin';
 import { arrivals, eventStatus, feedbackFor } from '@/lib/adminStats';
-import { badgeLabel } from '@/lib/events';
-import CopyLink from './CopyLink';
-import { dateTime } from './fetch';
+import EventMeta from './EventMeta';
 import PrivateTag from './PrivateTag';
 import Stars from './Stars';
 import { capsStyle, headingStyle, solidBtn } from './styles';
@@ -53,10 +51,7 @@ export default function EventDetail({ data, event, reload, onEdit }: {
       <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 break-words">
           <h1 style={{ ...headingStyle, marginBottom: 8 }}>{event.name}{!event.is_public && <PrivateTag />}</h1>
-          <div className="flex flex-wrap items-center gap-x-1 text-xs tracking-[0.06em] text-[#888]">
-            <span>{badgeLabel(event.category) ?? 'no event type'} · {dateTime(event.active_start)} · {event.points} points · /e/{event.slug}</span>
-            <CopyLink slug={event.slug} isPublic={event.is_public} />
-          </div>
+          <EventMeta event={event} />
         </div>
         <button type="button" style={solidBtn} onClick={onEdit}>edit</button>
       </div>
