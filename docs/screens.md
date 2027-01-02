@@ -58,6 +58,9 @@ flowchart TD
   menu -->|Events link| events
 
   menu -->|"Admin link (admins only)"| admin
+  menu -->|Privacy Policy link| privacy
+  privacy -->|"Back to dashboard (signed in)"| dashboard
+  privacy -->|"Back (signed out)"| landing
   admin -->|logo| dashboard
   admin -->|signed out or log out| signin
   admin -->|not an admin| dashboard
@@ -75,7 +78,7 @@ flowchart TD
 | Events | panel | `/events` | `events/EventList.tsx` | Same as Dashboard | Loading; load error; no events; list, where each row is Upcoming, Missed or points earned, can be expanded (one at a time; a cut-off title then wraps to show in full, and a GBM, Social or Workshop badge shows above the description), and if attended shows Sent, or a Feedback button until 9 days after the event ends | live |
 | Feedback form | page | `/events/[slug]/feedback` | `events/[slug]/feedback/page.tsx`, `FeedbackForm.tsx` | Signed-in `@ucsd.edu` member who attended and has not sent feedback, until 9 days after the event ends | Event not found; loading; load error with Try again; form (submit disabled until the required answers are filled); sending; send error | live |
 | Side menu | drawer | none | `Header.tsx` | Anyone on Dashboard, Events or Feedback form | Closed; open | live |
-| Privacy | page | `/privacy` | `privacy/page.tsx` | Anyone | One state | live |
+| Privacy | page | `/privacy` | `privacy/page.tsx`, `BackLink.tsx` | Anyone, from Landing or the bottom of the Side menu | One state, with Back to dashboard when signed in and Back when signed out | live |
 | Admin | page | `/admin` | `admin/page.tsx` | Member with `is_admin`, from the Admin link in the Side menu. Others are sent to Dashboard, or to Sign-in if signed out | Loading; load error; Overview (four tiles that switch one panel: member, turnout and retention charts and an event timeline, by quarter, school year or all years), Members tab (search; filter buttons that show what they are set to: attendance, last active, event, quarter joined and role; sorting either way by the name, events and points column titles; no matches), Events tab; new event form; event page (upcoming, live or ended, with attendees and feedback tabs; event not found); edit screen with save errors and a delete confirmation, refused when the event has check-ins; new events are private until made public, which asks for confirmation; signed out while on the page (sign in button); log-out error | live |
 
 ## How navigation works

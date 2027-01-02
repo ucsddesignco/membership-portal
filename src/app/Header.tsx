@@ -141,7 +141,7 @@ export default function Header() {
           aria-label="Main"
           inert={!open}
           {...swipeToClose}
-          className={`flex h-full touch-none flex-col items-start gap-5 border-l border-white bg-black px-[30px] pt-[30px] font-plak text-[24px] leading-[35px] font-bold text-white transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? 'translate-x-0' : 'translate-x-full'}`}
+          className={`flex h-full touch-none flex-col items-start gap-5 border-l border-white bg-black px-[30px] py-[30px] font-plak text-[24px] leading-[35px] font-bold text-white transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? 'translate-x-0' : 'translate-x-full'}`}
         >
           {PORTAL_PAGES.map(({ href, label }) => {
             // The feedback page sits under /events, so Events shows as current there
@@ -167,6 +167,9 @@ export default function Header() {
               Admin
             </Link>
           )}
+          <Link href="/privacy" onClick={close} className="mt-auto text-[12px] leading-[14px] text-white/70">
+            Privacy Policy
+          </Link>
         </nav>
       </div>
     </header>
