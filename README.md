@@ -4,6 +4,25 @@ Event check-in and points for members. Built with Next.js and Supabase.
 
 Development runs against a **local** Supabase database in Docker, filled with fake data. You don't need access to production, and nothing you do locally changes it.
 
+## Contents
+
+- **Run it locally**
+  - [Requirements](#requirements)
+  - [First-time setup](#first-time-setup)
+  - [Testing check-ins](#testing-check-ins)
+  - [Browsing and editing local data](#browsing-and-editing-local-data)
+  - [Stopping and troubleshooting](#stopping-and-troubleshooting)
+- **Make a change**
+  - [Changing the database](#changing-the-database)
+  - [Checks before a pull request](#checks-before-a-pull-request)
+- **Go live**
+  - [Deploying](#deploying)
+  - [Applying migrations to production](#applying-migrations-to-production)
+  - [If something looks wrong](#if-something-looks-wrong)
+- **Team**
+  - [Exporting event feedback](#exporting-event-feedback)
+  - [Shared team docs](#shared-team-docs)
+
 ## Requirements
 
 - [Docker Desktop](https://docs.docker.com/get-started/get-docker/), running
@@ -15,13 +34,13 @@ Development runs against a **local** Supabase database in Docker, filled with fa
 
 Run these from the repo root.
 
-**1. Install dependencies**
+### 1. Install dependencies
 
 ```bash
 pnpm install
 ```
 
-**2. Start the local database**
+### 2. Start the local database
 
 ```bash
 supabase start
@@ -29,7 +48,7 @@ supabase start
 
 The first run downloads the Docker images and takes a few minutes. It builds the tables from `supabase/migrations/` and loads test data from `supabase/seed.sql`.
 
-**3. Create `.env.local`**
+### 3. Create `.env.local`
 
 ```bash
 supabase status -o env
@@ -47,7 +66,7 @@ The server uses `SUPABASE_SECRET_KEY` to record check-ins. It bypasses all datab
 
 > **Before running the app, check that the URL is `127.0.0.1` or `localhost`.** A `supabase.co` URL means you are working on production data.
 
-**4. Run the app**
+### 4. Run the app
 
 ```bash
 pnpm dev
@@ -107,6 +126,18 @@ Supabase Studio runs at http://127.0.0.1:54323. To make a test account an admin,
 update public.profiles set is_admin = true where email = 'a@test.dev';
 ```
 
+## Stopping and troubleshooting
+
+```bash
+supabase stop     # stop the containers; local data is kept
+```
+
+- **`Cannot connect to the Docker daemon`:** start Docker Desktop, then retry.
+- **Port already in use:** another Supabase project is probably running. Run `supabase stop` in that project.
+- **No "Local dev sign-in" form:** check `.env.local`, then restart `pnpm dev`.
+- **"This event has ended" on `streak-test`:** run `supabase db reset && pnpm db:seed:streak`.
+- **"Event not found" on `streak-test`:** run `pnpm db:seed:streak`.
+
 ## Changing the database
 
 Never edit tables by hand in production, and don't edit a migration that others have already run.
@@ -147,49 +178,90 @@ The tests are in `supabase/tests/database/`. Add one when you add or change a po
 
 The site is hosted on Netlify as the `dco-attendance` project and is live at https://attendance.designatucsd.com. Build settings and environment variables are set in Netlify, not in this repo.
 
-- **Pull requests:** deploy previews are turned off, so test your changes locally.
-- **Production:** merging to `main` deploys the live site. Don't push to `main` directly.
+| Action | What happens |
+| --- | --- |
+| Open a pull request | No deploy preview, so test your changes locally |
+| Merge into `main` | The live site doesn't change. The work waits for the next release |
+| Update `production` (a release) | Netlify builds it and deploys the live site |
+
+Don't push to `main` directly. Only a release updates `production`.
 
 Previews are off because they used the production database, and Google sign-in on a preview sent people back to the live site. Turning them back on needs a separate test database and preview addresses allowed in Supabase's sign-in redirect URLs.
 
-Merging does **not** apply database migrations. If your pull request adds one, apply it yourself with the steps below.
+Neither merging nor releasing applies database migrations. If your pull request adds one, apply it yourself with [the steps below](#applying-migrations-to-production).
 
-### Applying migrations to production
+### Releasing
 
-You need access to the production Supabase project, Docker running, and an approved pull request with passing checks. Only one person should do this at a time, so tell the team before you start.
+The dev lead releases by fast-forwarding `production` to `main`. **A release takes everything on `main`**, including other people's work that isn't live yet.
 
-**1. Choose the order.** Say in the pull request which one applies:
+**1. See what will go out.**
 
-- **Before merging:** the new code needs the migration. This is the usual case. Push from the pull request's branch.
-- **After merging:** the migration would break the code that is live now. Merge, wait for the deploy, then push from `main`.
+```bash
+git fetch origin
+git log --oneline origin/production..origin/main
+git diff --stat origin/production origin/main -- supabase/migrations
+```
 
-If a pull request needs both, split it in two.
+**2. Check the migrations.** If the last command lists any, read the order each pull request chose under [Applying migrations to production](#applying-migrations-to-production). From an up-to-date, linked `main` checkout, run `supabase db push --linked --dry-run`. It should list only **after release** migrations. If it lists a **before merging** one, that has to be applied before you release.
 
-**2. Get the latest code.** An old checkout can push an old version of a migration.
+**3. Release.**
+
+```bash
+git push origin origin/main:production
+```
+
+If the push is rejected, don't force it. `production` has a commit that `main` doesn't, so find out why first.
+
+**4. Finish.** Wait for the deploy to finish in Netlify. Apply any **after release** migrations right away, then check the changes on the live site.
+
+## Applying migrations to production
+
+You need access to the production Supabase project, Docker running, and an approved pull request with passing checks. Only one person should apply migrations at a time, so tell the team before you start.
+
+### 1. Choose the order
+
+Say in the pull request which one applies:
+
+| Order | Use it when | Steps | Database and live code differ | Must keep working meanwhile |
+| --- | --- | --- | --- | --- |
+| **Before merging** (usual) | The new code needs the migration | Push from the pull request's branch, then merge | From the push until the next release, which can be days | The live code with the new database |
+| **After release** | The migration would break the code that is live now | Merge, release, wait for the deploy, then push from `main` | From the deploy until the push | The new code with the old database |
+
+- **Before merging** comes before the merge, not just before the release, because anyone's release takes everything on `main`.
+- **After release:** merge only when the dev lead is ready to release and you are ready to push, so the gap lasts only as long as steps 2 to 7.
+- If a pull request needs both orders, or can't meet the last column, split it in two.
+
+### 2. Get the latest code
+
+An old checkout can push an old version of a migration. Use your pull request's branch, or `main` for **after release**.
 
 ```bash
 git fetch origin
 git switch <branch>
 git pull
-git merge origin/main   # if this brings in anything, push it and let the checks pass again
+git merge origin/main   # on a pull request branch: if this brings in anything, push it and let the checks pass again
 ```
 
-**3. Link to production.** The project ref is in the Supabase dashboard URL. Each checkout or worktree needs its own link.
+### 3. Link to production
+
+The project ref is in the Supabase dashboard URL. Each checkout or worktree needs its own link.
 
 ```bash
 supabase login
 supabase link --project-ref <project-ref>
 ```
 
-**4. Do a dry run.** This changes nothing.
+### 4. Do a dry run
+
+This changes nothing.
 
 ```bash
 supabase db push --linked --dry-run
 ```
 
-**Continue only if it lists exactly the migrations in your pull request.** Otherwise, see [If something looks wrong](#if-something-looks-wrong).
+**Continue only if it lists exactly the migrations you mean to apply.** That is the ones in your pull request, plus, after a release, any other **after release** ones that went out with it. Agree those with their authors. Otherwise, see [If something looks wrong](#if-something-looks-wrong).
 
-**5. Back up the data.**
+### 5. Back up the data
 
 ```bash
 supabase db dump --linked --data-only -f ~/portal-backup.sql
@@ -197,19 +269,23 @@ supabase db dump --linked --data-only -f ~/portal-backup.sql
 
 This file holds member data and sign-in records. Keep it outside the repo, don't share it, and delete it once the release is checked.
 
-**6. Push.** Read the list again before you confirm.
+### 6. Push
+
+Read the list again before you confirm.
 
 ```bash
 supabase db push --linked
 ```
 
-**7. Check it.** Your migrations should now show under both local and remote:
+### 7. Check it
+
+Your migrations should now show under both local and remote:
 
 ```bash
 supabase migration list --linked
 ```
 
-If you pushed before merging, merge right away so the live code matches the database. Once the deploy finishes, check the change on the live site.
+If you pushed **before merging**, merge right away. Until the migration is on `main`, other people's pushes are refused. Check the change on the live site after the next release.
 
 Always include `--linked`. Without it, version 3 of the Supabase CLI uses your local database instead. Never add `--include-seed`, which would load test data into production.
 
@@ -225,22 +301,11 @@ Stop before pushing. If you aren't sure which case you have, ask the team.
     supabase migration repair --linked --status applied <version>   # the number at the start of the file name
     ```
 
+- **The dry run lists an after release migration that isn't released yet.** Applying it would break the live site. Ask the dev lead to release first.
 - **It says to rerun with `--include-all`.** Your migration is dated earlier than one already in production. Don't add the flag just to get past the error. If your migration isn't on `main` and hasn't been applied, rename the file with a newer timestamp, test it locally with `supabase db reset`, and start again.
 - **Production has migrations you don't have locally.** Your branch is probably behind, so repeat step 2.
-- **The push fails partway.** The migration that failed is normally undone, but the ones before it stay applied. Run `supabase migration list --linked` to see where it stopped, and don't merge until it's fixed.
+- **The push fails partway.** The migration that failed is normally undone, but the ones before it stay applied. Run `supabase migration list --linked` to see where it stopped, and don't merge or release until it's fixed.
 - **A migration was applied but is wrong.** Don't edit it. Add a new migration that fixes it.
-
-## Stopping and troubleshooting
-
-```bash
-supabase stop     # stop the containers; local data is kept
-```
-
-- **`Cannot connect to the Docker daemon`:** start Docker Desktop, then retry.
-- **Port already in use:** another Supabase project is probably running. Run `supabase stop` in that project.
-- **No "Local dev sign-in" form:** check `.env.local`, then restart `pnpm dev`.
-- **"This event has ended" on `streak-test`:** run `supabase db reset && pnpm db:seed:streak`.
-- **"Event not found" on `streak-test`:** run `pnpm db:seed:streak`.
 
 ## Exporting event feedback
 
