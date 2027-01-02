@@ -1,14 +1,17 @@
 import type { CSSProperties } from 'react';
 
+// Padding inside every boxed button on the admin page
+export const BUTTON_PADDING = '10px 12px';
+
 export const solidBtn: CSSProperties = {
-  background: '#f0f0f0', border: 'none', color: '#0f0f0f',
-  padding: '8px 18px', fontSize: 12, letterSpacing: '0.06em',
+  background: '#f0f0f0', border: '1px solid #f0f0f0', color: '#0f0f0f',
+  padding: BUTTON_PADDING, lineHeight: '16px', fontSize: 12, letterSpacing: '0.06em',
   textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 400,
 };
 
 export const outlineBtn: CSSProperties = {
   background: 'none', border: '1px solid #333', color: '#888',
-  padding: '8px 18px', fontSize: 12, letterSpacing: '0.06em',
+  padding: BUTTON_PADDING, lineHeight: '16px', fontSize: 12, letterSpacing: '0.06em',
   textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 300,
 };
 

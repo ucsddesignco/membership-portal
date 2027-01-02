@@ -28,6 +28,10 @@ describe('member list', () => {
     expect(ids({ sort: 'events' })).toEqual(['abe', 'bea', 'cara']);
     expect(ids({ sort: 'name' })).toEqual(['abe', 'bea', 'cara']);
   });
+  it('reverses the sorted column, keeping ties in name order', () => {
+    expect(ids({ reverse: true })).toEqual(['cara', 'abe', 'bea']);
+    expect(ids({ sort: 'name', reverse: true })).toEqual(['cara', 'bea', 'abe']);
+  });
   it('filters by attendance, last active, event, quarter joined and role', () => {
     expect(ids({ attendance: 'never' })).toEqual(['cara']);
     expect(ids({ attendance: 'once' })).toEqual(['bea']);

@@ -87,7 +87,15 @@ await page.getByLabel('search members').fill('c@test');
 ok(await page.getByTestId('member').count() === 1, 'search finds the sign-in email');
 await page.getByLabel('search members').fill('');
 const shown = () => page.getByTestId('member').count();
-const pick = (label, value) => page.getByLabel(label, { exact: true }).selectOption(value);
+const filter = (label) => page.locator(`[data-filter="${label}"]`);
+// A value, { index } or { label }; '' clears the filter
+const pick = async (label, value) => {
+  const box = filter(label);
+  if (value === '') return box.getByRole('button', { name: `clear ${label}` }).click();
+  await box.locator('button[aria-expanded]').click();
+  const choices = box.locator('button[data-value]');
+  await (value.index !== undefined ? choices.nth(value.index) : value.label ? choices.filter({ hasText: value.label }) : box.locator(`button[data-value="${value}"]`)).click();
+};
 for (const [label, value] of [['attendance', 'never'], ['attendance', 'once'], ['attendance', 'repeat'], ['activity', 'recent'], ['activity', 'inactive'], ['role', 'admin'], ['role', 'member']]) {
   await pick(label, value);
   const rows = await page.getByTestId('member').allInnerTexts();
@@ -96,22 +104,42 @@ for (const [label, value] of [['attendance', 'never'], ['attendance', 'once'], [
   if (label === 'role') ok(rows.every((r) => r.includes(value === 'admin' ? 'Admin' : 'Member')), 'rows match the role', rows);
   await pick(label, '');
 }
-await pick('event', { index: 1 });
+await pick('event', { index: 0 });
 ok(await shown() > 0, 'event filter lists who attended');
 await page.getByRole('button', { name: 'clear filters' }).click();
 ok(await shown() === 3, 'clearing shows everyone');
-await pick('quarter joined', { index: 1 });
+await pick('quarter joined', { index: 0 });
 ok(await shown() > 0, 'quarter joined filter');
 await pick('quarter joined', '');
-await pick('sort', 'name');
-const names = (await page.getByTestId('member').allInnerTexts()).map((r) => r.split('\n')[0].split('\t')[0]);
+const sortedBy = () => page.locator('button[aria-pressed="true"][aria-label^="sort by"]').getAttribute('aria-label');
+const column = async (i) => (await page.getByTestId('member').allInnerTexts()).map((r) => r.split(/[\n\t]+/)[i]);
+ok(await sortedBy() === 'sort by points', 'points is the starting sort');
+await page.getByRole('button', { name: 'sort by name' }).click();
+const names = await column(0);
 ok(names.join() === [...names].sort((a, b) => a.localeCompare(b)).join(), 'sorts by name', names);
-await pick('sort', '');
-const firsts = [];
-for (const label of ['attendance', 'activity', 'event', 'quarter joined', 'role', 'sort']) {
-  firsts.push(await page.getByLabel(label, { exact: true }).locator('option').first().innerText());
+ok(await sortedBy() === 'sort by name', 'name is marked as sorted');
+const direction = (title) => page.getByRole('button', { name: `sort by ${title}` }).getAttribute('data-direction');
+ok(await direction('name') === 'up' && await direction('points') === 'both', 'arrows show which column is sorted');
+await page.getByRole('button', { name: 'sort by name' }).click();
+ok((await column(0)).join() === [...names].reverse().join() && await direction('name') === 'down', 'a second click reverses');
+for (const [title, i] of [['events', 3], ['points', 4]]) {
+  await page.getByRole('button', { name: `sort by ${title}` }).click();
+  let values = (await column(i)).map(Number);
+  ok(values.join() === [...values].sort((a, b) => b - a).join() && await direction(title) === 'down', `sorts by ${title}`, values);
+  await page.getByRole('button', { name: `sort by ${title}` }).click();
+  values = (await column(i)).map(Number);
+  ok(values.join() === [...values].sort((a, b) => a - b).join() && await direction(title) === 'up', `reverses ${title}`, values);
 }
-ok(firsts.join() === 'attendance,activity,event,quarter joined,role,sort', 'default filter names', firsts);
+await page.getByRole('button', { name: 'sort by name' }).click();
+await page.getByRole('button', { name: 'sort by points' }).click();
+// A filter shows its name until something is picked
+ok(await filter('role').getByTestId('chosen').innerText() === 'role', 'filters show their names');
+await pick('role', 'admin');
+ok(await filter('role').getByTestId('chosen').innerText() === 'admins', 'button shows the choice');
+await pick('role', '');
+await filter('role').locator('button[aria-expanded]').click();
+await page.keyboard.press('Escape');
+ok(await filter('role').locator('button[aria-expanded]').getAttribute('aria-expanded') === 'false', 'escape closes the menu');
 await page.screenshot({ path: SHOTS + '/admin-members.png' });
 
 await tab('overview');
@@ -140,7 +168,7 @@ await page.getByTestId('event').first().waitFor();
 ok(await page.getByTestId('event').count() === 14, 'fourteen events');
 ok((await row('Streak Past 1').innerText()).includes('2 checked in'), 'attendee count');
 ok(await page.getByRole('button', { name: 'delete', exact: true }).count() === 0, 'no delete on the list');
-await tab('+ new event');
+await tab('new event');
 await fill({ 'event name': 'Admin Made', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T18:10`, points: '50', description: 'Made in a test' });
 const category = page.getByLabel('category');
 ok((await category.locator('option').allInnerTexts()).join() === 'choose a category,GBM,Social,Workshop', 'category is a fixed list');
@@ -181,7 +209,7 @@ ok(true, 'Back returns to the edit screen');
 
 // A fresh load: Next.js can still be restoring the Back entry, which would undo a click made right now
 await page.goto(APP + '/admin?tab=events');
-await tab('+ new event');
+await tab('new event');
 await fill({ 'event name': 'Dup', 'link name': 'admin-made', starts: `${Y}-01-10T18:00`, ends: `${Y}-01-10T20:00` });
 await tab('save');
 await page.getByText('already uses that link name').waitFor();
@@ -256,7 +284,7 @@ await page.setViewportSize({ width: 1280, height: 860 });
 await page.evaluate(() => localStorage.clear());
 await signIn('a@test.dev');
 await page.goto(APP + '/admin?tab=events');
-await tab('+ new event');
+await tab('new event');
 await fill({ 'event name': 'Secret Draft', 'link name': 'secret-draft' });
 await tab('save');
 await row('Secret Draft').waitFor();
@@ -317,7 +345,7 @@ await signIn('a@test.dev');
 await page.goto(APP + '/admin?tab=members');
 await page.getByTestId('member').first().waitFor();
 const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
-const options = async (label) => (await page.getByLabel(label, { exact: true }).locator('option').allInnerTexts()).join('|');
+const options = async (label) => (await filter(label).locator('button[data-value]').allTextContents()).join('|');
 const until = async (check) => {
   for (let i = 0; i < 50; i++) { if (await check()) return true; await page.waitForTimeout(100); }
   return false;

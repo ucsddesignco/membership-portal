@@ -10,10 +10,11 @@ export type MemberFilters = {
   joined: string; // a quarter label, such as "Fall 2026"
   role: '' | 'admin' | 'member';
   sort: '' | 'points' | 'events' | 'name'; // '' is by points
+  reverse: boolean; // unreversed is most first, or A to Z
 };
 
 export const NO_FILTERS: MemberFilters = {
-  search: '', attendance: '', lastActive: '', eventId: '', joined: '', role: '', sort: '',
+  search: '', attendance: '', lastActive: '', eventId: '', joined: '', role: '', sort: '', reverse: false,
 };
 
 export type ListedMember = Member & { lastAttended: string | null };
@@ -61,9 +62,10 @@ export function listMembers(data: AdminData, filters: MemberFilters, now: Date):
         (!filters.role || m.isAdmin === (filters.role === 'admin'))
       );
     })
-    .sort(
-      (a, b) =>
-        (filters.sort === 'name' ? 0 : b[filters.sort || 'points'] - a[filters.sort || 'points']) ||
-        a.name.localeCompare(b.name),
-    );
+    .sort((a, b) => {
+      const by = filters.sort || 'points';
+      const order = by === 'name' ? a.name.localeCompare(b.name) : b[by] - a[by];
+      // Reversing flips the sorted column only; ties stay in name order
+      return (filters.reverse ? -order : order) || a.name.localeCompare(b.name);
+    });
 }
