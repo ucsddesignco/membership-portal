@@ -36,7 +36,8 @@ export default function PrivacyPolicyPage() {
               answers, and we may discuss them at board meetings. Admins see an event&apos;s
               answers only after 3 people have responded. An answer may still identify you
               through what you write, or when an event has few responses. Someone with full
-              access to our database may also be able to work out who wrote it.
+              access to our database can read answers sooner, and may be able to work out who
+              wrote them.
             </p>
           </section>
 
