@@ -1,5 +1,5 @@
 # Sign-in uses the PKCE flow
-Status: proposed
+Status: accepted
 Context: The browser client used supabase-js's default implicit flow. Supabase recommends PKCE.
 Decision:
 - `src/lib/supabaseClient.ts` sets `flowType: 'pkce'`.
