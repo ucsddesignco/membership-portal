@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { isUpcoming } from '@/lib/events'
+import { isFeedbackOpen } from '@/lib/feedbackWindow'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
 import { CheckIcon, ChevronIcon } from '../icons'
@@ -20,6 +21,7 @@ type EventItem = {
   upcoming: boolean // not attended, and in the future or still open for check-in
   earned: number
   feedbackSent: boolean
+  feedbackOpen: boolean
 }
 
 export default function EventsPanel({ user, active }: PortalPanelProps) {
@@ -85,6 +87,7 @@ function EventList({ user, active }: PortalPanelProps) {
             upcoming: !attended && isUpcoming({ event_date: event.event_date, active_end }, today, now),
             earned: earnedByEvent.get(event.id) ?? 0,
             feedbackSent: sentEvents.has(event.id),
+            feedbackOpen: isFeedbackOpen({ event_date: event.event_date, active_end }, now),
           }
         }),
       )
@@ -144,6 +147,7 @@ function EventRow({
   const month = date.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })
   const day = date.getUTCDate()
   const text = event.attended ? 'text-white' : 'text-white/70'
+  const canSend = event.attended && !event.feedbackSent && event.feedbackOpen
 
   return (
     // Rows overlap by 1px so neighbours share a border; attended rows sit on top so their brighter border wins
@@ -188,7 +192,7 @@ function EventRow({
           </span>
         )}
 
-        {event.attended && !event.feedbackSent && (
+        {canSend && (
           <Link
             href={`/events/${event.slug}/feedback`}
             className="flex h-[30px] shrink-0 items-center justify-center bg-white px-3 text-[13px] leading-none text-black hover:bg-neutral-200"
