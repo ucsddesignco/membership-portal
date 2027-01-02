@@ -58,6 +58,9 @@ flowchart TD
   menu -->|Events link| events
 
   menu -->|"Admin link (admins only)"| admin
+  menu -->|Privacy Policy link| privacy
+  privacy -->|"Back to dashboard (signed in)"| dashboard
+  privacy -->|"Back (signed out)"| landing
   admin -->|logo| dashboard
   admin -->|signed out or log out| signin
   admin -->|not an admin| dashboard
@@ -85,6 +88,7 @@ flowchart TD
 - **Reloading Check-in** after checking in shows Check-in success again.
 - **Swiping:** Dashboard and Events sit side by side in `(portal)/PortalShell.tsx`, in the order set by `(portal)/portalPages.ts`. Swiping updates the URL, and Back and Forward move between them. While the screens are moving, dots at the bottom show which one you're on, then fade.
 - **Side menu:** opened and closed with the menu button. It also closes with Escape, a tap outside, a horizontal swipe, or choosing a link. The link for the current section only closes the menu. On the Feedback form, Events counts as current, so use Back to reach Events.
+- **Privacy:** opened from Landing or the bottom of the Side menu. Its back link (`privacy/BackLink.tsx`) reads Back to dashboard when signed in, and Back, to Landing, when signed out.
 - **Logo:** goes to the Dashboard from Dashboard, Events and Feedback form.
 
 ## Types

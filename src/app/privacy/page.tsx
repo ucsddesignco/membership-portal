@@ -1,9 +1,12 @@
 // src/app/privacy/page.tsx
+import BackLink from './BackLink'
+
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-black px-6 py-16 text-white">
-      <div className="mx-auto max-w-[600px]">
-        <h1 className="text-2xl font-extrabold">Privacy Policy</h1>
+    <main className="min-h-screen bg-black px-6 pt-6 pb-16 text-white">
+      <div className="mx-auto flex max-w-[600px] flex-col">
+        <BackLink />
+        <h1 className="mt-6 text-2xl font-extrabold">Privacy Policy</h1>
         <p className="mt-2 text-sm text-neutral-400">Last updated: Sept 26, 2026</p>
 
         <div className="mt-8 flex flex-col gap-6 text-sm leading-relaxed text-neutral-300">
