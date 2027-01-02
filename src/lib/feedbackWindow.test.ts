@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { feedbackClosesAt, formatDeadline, isFeedbackOpen } from './feedbackWindow'
+import { feedbackClosesAt, isFeedbackOpen } from './feedbackWindow'
 
 const event = { event_date: '2027-01-06', active_end: '2027-01-07T03:00:00+00:00' }
 
@@ -30,11 +30,5 @@ describe('isFeedbackOpen', () => {
 
   it('is closed for an event with no date', () => {
     expect(isFeedbackOpen({ event_date: null, active_end: null }, new Date())).toBe(false)
-  })
-})
-
-describe('formatDeadline', () => {
-  it('shows San Diego time', () => {
-    expect(formatDeadline(new Date('2027-01-16T03:00:00Z'))).toBe('Jan 15, 7:00 PM')
   })
 })

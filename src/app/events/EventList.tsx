@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { isUpcoming } from '@/lib/events'
-import { feedbackClosesAt, formatDeadline } from '@/lib/feedbackWindow'
+import { isFeedbackOpen } from '@/lib/feedbackWindow'
 import { supabase } from '@/lib/supabaseClient'
 import type { PortalPanelProps } from '../(portal)/portalPages'
 import { CheckIcon, ChevronIcon } from '../icons'
@@ -21,7 +21,6 @@ type EventItem = {
   upcoming: boolean // not attended, and in the future or still open for check-in
   earned: number
   feedbackSent: boolean
-  feedbackClosesAt: Date | null
   feedbackOpen: boolean
 }
 
@@ -82,15 +81,13 @@ function EventList({ user, active }: PortalPanelProps) {
       setEvents(
         eventRows.data.map(({ active_end, ...event }) => {
           const attended = earnedByEvent.has(event.id)
-          const closes = feedbackClosesAt({ event_date: event.event_date, active_end })
           return {
             ...event,
             attended,
             upcoming: !attended && isUpcoming({ event_date: event.event_date, active_end }, today, now),
             earned: earnedByEvent.get(event.id) ?? 0,
             feedbackSent: sentEvents.has(event.id),
-            feedbackClosesAt: closes,
-            feedbackOpen: closes !== null && now < closes,
+            feedbackOpen: isFeedbackOpen({ event_date: event.event_date, active_end }, now),
           }
         }),
       )
@@ -151,13 +148,6 @@ function EventRow({
   const day = date.getUTCDate()
   const text = event.attended ? 'text-white' : 'text-white/70'
   const canSend = event.attended && !event.feedbackSent && event.feedbackOpen
-  // Nothing to say once it's sent
-  const deadline =
-    event.attended && !event.feedbackSent
-      ? event.feedbackOpen
-        ? `Feedback closes ${formatDeadline(event.feedbackClosesAt!)}`
-        : 'Feedback closed'
-      : null
 
   return (
     // Rows overlap by 1px so neighbours share a border; attended rows sit on top so their brighter border wins
@@ -191,8 +181,6 @@ function EventRow({
             </span>
             <span className="text-[10px] leading-[10px] text-white/70">
               {event.attended ? `+${event.earned} pts` : event.upcoming ? 'Upcoming' : 'Missed'}
-              {/* The closing time gets its own line: it doesn't fit beside the points and the button */}
-              {deadline && (canSend ? <span className="mt-[2px] block">{deadline}</span> : ` · ${deadline}`)}
             </span>
           </span>
         </button>

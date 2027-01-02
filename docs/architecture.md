@@ -36,7 +36,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 - `SECURITY DEFINER` functions are not executable by API users; the server calls `is_allowed_email` with the secret key
 - `event-thumbnails` is a public bucket: files load by URL, and only admins can list them
 - Sending feedback is worth 20 points. Members can't edit it after sending.
-- Feedback can be sent until 9 days after the event ends. The database enforces it; `src/lib/feedbackWindow.ts` shows it
+- Feedback can be sent until 9 days after the event ends. The database enforces it; the app follows it with `src/lib/feedbackWindow.ts`
 - Feedback exports for the board: see `README.md`
 - Upcoming rule and points total: `src/lib/events.ts`
 - Streak and bonus rules: `src/lib/streak.ts`

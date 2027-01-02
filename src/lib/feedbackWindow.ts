@@ -25,14 +25,3 @@ export function isFeedbackOpen(event: EventTimes, now: Date): boolean {
   const closes = feedbackClosesAt(event)
   return closes !== null && now < closes
 }
-
-/** For example "Jan 9, 7:00 PM", in San Diego time */
-export function formatDeadline(closes: Date): string {
-  return closes.toLocaleString('en-US', {
-    timeZone: ZONE,
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
