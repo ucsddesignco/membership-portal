@@ -192,6 +192,28 @@ export type EventForm = {
   isPublic: boolean;
 };
 
+// A link name as it's typed or pasted: lowercase, with one hyphen for any run of spaces or hyphens
+export function toSlug(text: string): string {
+  return text.toLowerCase().replace(/[\s-]+/g, '-');
+}
+
+// No hyphen at either end. Applied on leaving the field, so one can be typed between words.
+export function trimSlug(slug: string): string {
+  return slug.replace(/^-+|-+$/g, '');
+}
+
+// The other end of an event, 2 hours from the one entered and on the same day.
+// Both are datetime-local values.
+export function otherTime(value: string, entered: 'start' | 'end'): string {
+  const [date, time] = value.split('T');
+  if (!time) return '';
+  const [hours, minutes] = time.split(':').map(Number);
+  const shifted = hours * 60 + minutes + (entered === 'start' ? 120 : -120);
+  const total = Math.min(Math.max(shifted, 0), 23 * 60 + 59);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date}T${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
 export type EventValues = Omit<EventRow, 'id' | 'event_date'> & { event_date: string | null };
 
 export function parseEventForm(
@@ -199,7 +221,7 @@ export function parseEventForm(
 ): { ok: true; values: EventValues } | { ok: false; error: string } {
   const fail = (error: string) => ({ ok: false as const, error });
   const name = form.name.trim();
-  const slug = form.slug.trim();
+  const slug = trimSlug(form.slug.trim());
   const points = Number(form.points);
   const start = new Date(form.start);
   const end = new Date(form.end);

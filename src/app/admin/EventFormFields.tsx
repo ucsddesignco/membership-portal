@@ -1,7 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { changedValues, parseEventForm, toLocalInput, type AdminData, type EventForm } from '@/lib/admin';
+import {
+  changedValues, otherTime, parseEventForm, toLocalInput, toSlug, trimSlug, type AdminData, type EventForm,
+} from '@/lib/admin';
 import { badgeLabel, EVENT_CATEGORIES } from '@/lib/events';
 import { supabase } from '@/lib/supabaseClient';
 import { errorStyle, inputStyle, labelStyle, outlineBtn, solidBtn } from './styles';
@@ -39,6 +41,25 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
   const [saving, setSaving] = useState(false);
   const publishDialog = useRef<HTMLDialogElement>(null);
   const setField = (change: Partial<EventForm>) => setForm((current) => ({ ...current, ...change }));
+
+  // The time filled in for the admin, which keeps following the other one until they edit it
+  const autoFilled = useRef<'start' | 'end' | null>(null);
+  function setTime(field: 'start' | 'end', value: string) {
+    const other = field === 'start' ? 'end' : 'start';
+    if (autoFilled.current === field) autoFilled.current = null;
+    // A date is reported while its year is still being typed, so filling only once would keep a wrong year
+    if (form[other] && autoFilled.current !== other) return setField({ [field]: value });
+    autoFilled.current = value ? other : null;
+    setField({ [field]: value, [other]: otherTime(value, field) });
+  }
+
+  // Keeps the cursor where it was when the text is changed under it
+  function setSlug(input: HTMLInputElement) {
+    const cursor = toSlug(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
+    input.value = toSlug(input.value);
+    input.setSelectionRange(cursor, cursor);
+    setField({ slug: input.value });
+  }
 
   // Adding and editing run as the signed-in admin, under the database's own admin rules
   async function save(confirmed = false) {
@@ -104,13 +125,14 @@ export default function EventFormFields({ event, onSaved, onCancel }: {
           <input value={form.name} onChange={(e) => setField({ name: e.target.value })} style={inputStyle} />
         </label>
         <label style={labelStyle}>link name (/e/...)
-          <input value={form.slug} disabled={Boolean(event)} onChange={(e) => setField({ slug: e.target.value })} style={inputStyle} />
+          <input value={form.slug} disabled={Boolean(event)} onChange={(e) => setSlug(e.target)}
+            onBlur={() => setField({ slug: trimSlug(form.slug) })} autoCapitalize="none" spellCheck={false} style={inputStyle} />
         </label>
         <label style={labelStyle}>starts
-          <input type="datetime-local" value={form.start} onChange={(e) => setField({ start: e.target.value })} style={inputStyle} />
+          <input type="datetime-local" value={form.start} onChange={(e) => setTime('start', e.target.value)} style={inputStyle} />
         </label>
         <label style={labelStyle}>ends
-          <input type="datetime-local" value={form.end} onChange={(e) => setField({ end: e.target.value })} style={inputStyle} />
+          <input type="datetime-local" value={form.end} onChange={(e) => setTime('end', e.target.value)} style={inputStyle} />
         </label>
         <label style={labelStyle}>points
           <input inputMode="numeric" value={form.points} onChange={(e) => setField({ points: e.target.value })} style={inputStyle} />

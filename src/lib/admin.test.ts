@@ -3,6 +3,9 @@ import {
   authorizeAdmin,
   fetchAll,
   changedValues,
+  otherTime,
+  toSlug,
+  trimSlug,
   parseEventForm,
   summarize,
   toLocalInput,
@@ -171,5 +174,27 @@ describe('drafts and partial saves', () => {
     const after = { ...draft, description: 'Copy' };
     const parsed = parseEventForm(after);
     expect(parsed.ok && changedValues(draft, after, parsed.values)).toEqual({ description: 'Copy' });
+  });
+});
+
+describe('link names', () => {
+  it('lowercases and turns spaces into one hyphen', () => {
+    expect(toSlug('Fall  GBM - 1')).toBe('fall-gbm-1');
+    expect(toSlug('Fall ')).toBe('fall-');
+  });
+  it('drops hyphens at the ends', () => {
+    expect(trimSlug('-fall-gbm-')).toBe('fall-gbm');
+  });
+});
+
+describe('otherTime', () => {
+  it.each([
+    ['start', '2027-01-10T18:00', '2027-01-10T20:00'],
+    ['end', '2027-01-10T20:30', '2027-01-10T18:30'],
+    ['start', '2027-01-10T23:00', '2027-01-10T23:59'],
+    ['end', '2027-01-10T01:00', '2027-01-10T00:00'],
+    ['start', '', ''],
+  ] as const)('from %s %s', (entered, value, expected) => {
+    expect(otherTime(value, entered)).toBe(expected);
   });
 });
