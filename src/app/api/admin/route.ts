@@ -5,6 +5,7 @@ import {
   type EventRow,
   type FeedbackRow,
   type ProfileRow,
+  type SendRow,
 } from '@/lib/admin';
 import { asAdmin } from '@/lib/adminRequest';
 import type { adminClient } from '@/lib/supabaseAdmin';
@@ -23,7 +24,7 @@ async function signInEmails(db: NonNullable<ReturnType<typeof adminClient>>) {
 // Members and their check-ins are private, so only this route reads all of them
 export async function GET(request: Request) {
   return asAdmin(request, async (db) => {
-    const [profiles, emails, checkins, feedback, events] = await Promise.all([
+    const [profiles, emails, checkins, sends, feedback, events] = await Promise.all([
       fetchAll<ProfileRow>((from, to) =>
         db.from('profiles').select('id, full_name, is_admin, created_at').order('id').range(from, to),
       ),
@@ -31,14 +32,17 @@ export async function GET(request: Request) {
       fetchAll<AttendanceRow>((from, to) =>
         db.from('checkins').select('user_id, event_id, points_awarded, bonus_points, checked_in_at').order('id').range(from, to),
       ),
+      fetchAll<SendRow>((from, to) =>
+        db.from('feedback_sends').select('user_id, points_awarded').order('user_id').order('event_id').range(from, to),
+      ),
       fetchAll<FeedbackRow>((from, to) =>
-        db.from('feedback').select('user_id, event_id, points_awarded, rating, liked, improve, suggestions, would_return').order('id').range(from, to),
+        db.from('feedback').select('event_id, rating, liked, improve, suggestions, would_return').order('id').range(from, to),
       ),
       fetchAll<EventRow>((from, to) =>
         db.from('events').select('id, slug, name, points, event_date, active_start, active_end, counts_toward_streak, description, category, thumbnail_url, is_public').order('id').range(from, to),
       ),
     ]);
-    return Response.json(summarize(profiles, emails, checkins, feedback, events, new Date()), {
+    return Response.json(summarize(profiles, emails, checkins, sends, feedback, events, new Date()), {
       headers: { 'Cache-Control': 'no-store' },
     });
   });

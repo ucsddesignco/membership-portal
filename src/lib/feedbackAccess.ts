@@ -6,7 +6,7 @@ export type FeedbackAccess =
   | { state: 'closed' }
   | { state: 'failed' }
 
-/** Only attendees can leave feedback, only once, and only until the deadline. */
+/** Only attendees can leave feedback, only once, and only after the event ends, until the deadline. */
 export async function loadFeedbackAccess(
   db: SupabaseClient,
   userId: string,
@@ -20,7 +20,7 @@ export async function loadFeedbackAccess(
       .eq('user_id', userId)
       .eq('event_id', event.id)
       .maybeSingle(),
-    db.from('feedback').select('id').eq('user_id', userId).eq('event_id', event.id).maybeSingle(),
+    db.from('feedback_sends').select('event_id').eq('user_id', userId).eq('event_id', event.id).maybeSingle(),
   ])
 
   // A failed lookup says nothing about whether they attended

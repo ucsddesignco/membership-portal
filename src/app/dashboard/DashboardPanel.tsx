@@ -59,7 +59,7 @@ export default function DashboardPanel({ user, active }: PortalPanelProps) {
           .from('checkins')
           .select('points_awarded, bonus_points')
           .eq('user_id', signedInUser.id),
-        supabase.from('feedback').select('points_awarded').eq('user_id', signedInUser.id),
+        supabase.from('feedback_sends').select('points_awarded').eq('user_id', signedInUser.id),
       ])
 
       // A partial total would look real, so show none
