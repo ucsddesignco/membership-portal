@@ -8,6 +8,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 - Vitest for tests, pnpm for packages
 - Playwright for browser tests in `e2e/`, run locally with `pnpm test:e2e`. They reset the local database. CI runs them on every pull request.
 - CI (`.github/workflows/ci.yml`) runs types, tests and lint, then rebuilds a database from the migrations and runs `supabase/tests/database/`. On pull requests it also fails if an existing migration changed
+- Netlify deploys the live site from the `production` branch, not `main`. See "Deploying" in `README.md`
 
 ## How it fits together
 - There is no separate backend server. The browser talks to Supabase directly (`src/lib/supabaseClient.ts`) for everything except check-in and parts of the admin page.
