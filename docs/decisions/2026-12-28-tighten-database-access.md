@@ -1,5 +1,5 @@
 # Tighten database function and storage access
-Status: proposed
+Status: accepted
 Context: Supabase Security Advisor flagged `SECURITY DEFINER` functions that API users could execute, and a storage policy that let anyone list the thumbnail bucket.
 Decision:
 - Only the database and the server may execute `SECURITY DEFINER` functions in `public`. A database test enforces this.

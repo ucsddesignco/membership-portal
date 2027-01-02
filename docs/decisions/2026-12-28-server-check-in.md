@@ -1,5 +1,5 @@
 # Record check-ins on the server
-Status: proposed
+Status: accepted
 Context: Points and streak bonuses were worked out in the browser. `2026-12-25-add-server-backend.md` proposes moving sensitive writes behind server code; this is the first one.
 Decision:
 - Use a Next.js route, `POST /api/checkin`, instead of a separate backend. It uses `SUPABASE_SECRET_KEY`.

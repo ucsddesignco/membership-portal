@@ -1,5 +1,5 @@
 # Private events
-Status: proposed
+Status: accepted
 Context: Content, visuals and operations fill in an event at different times, and members shouldn't see it until it's ready.
 Decision:
 - `events.is_public` (`supabase/migrations/20261231000000_private_events.sql`). Existing events are public. The admin form starts new events as private.
