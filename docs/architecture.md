@@ -20,12 +20,14 @@ Describes what is on `main`. Update it in the PR that changes it.
 ## Pages
 | Route | Purpose |
 | --- | --- |
+| `/` | Public home page |
 | `/e/[slug]` | Event check-in |
 | `/dashboard` | A member's points and events attended |
 | `/events` | All dated events, newest first, marked attended, upcoming or missed |
 | `/events/[slug]/feedback` | Feedback form for an attended event, once per member, until 9 days after it ends |
 | `/attendance/...` | Old links and printed QR codes. `next.config.ts` redirects them to the same path without `/attendance` |
 | `/login` | Sign-in |
+| `/privacy` | Privacy policy |
 | `/admin` | Admins see charts, members, each event's attendance and feedback, and add, edit or delete events. The view is kept in the query (`?tab=`, `event=`, `edit=`) |
 
 ## Data

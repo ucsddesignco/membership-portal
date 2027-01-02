@@ -87,10 +87,6 @@ flowchart TD
 - **Side menu:** opened and closed with the menu button. It also closes with Escape, a tap outside, a horizontal swipe, or choosing a link. The link for the current section only closes the menu. On the Feedback form, Events counts as current, so use Back to reach Events.
 - **Logo:** goes to the Dashboard from Dashboard, Events and Feedback form.
 
-## Unused routes
-
-Folders starting with `_` (`_EditProfile`, `_JoinUs`, `_Login`, `_SignUp`) are private to Next.js, so they have no route.
-
 ## Types
 
 | Type | Meaning |

@@ -1,5 +1,5 @@
 # Admin page reads members through server routes
-Status: proposed
+Status: accepted
 Context: Admins need to see members and attendance, and to manage events, without using the Supabase dashboard.
 Decision:
 - `GET /api/admin` returns every member's name, sign-in email, events and points. `DELETE /api/admin/events/[id]` deletes an event with no check-ins. Both use `SUPABASE_SECRET_KEY` and require `profiles.is_admin`.
