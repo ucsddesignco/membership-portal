@@ -1,4 +1,4 @@
-// How long members can send feedback. The database enforces the same rule:
+// When members can send feedback: from the end of the event, for 9 days. The database enforces the same rule:
 // supabase/migrations/20270102020000_anonymous_feedback.sql
 export const FEEDBACK_DAYS = 9
 
@@ -15,13 +15,19 @@ function endOfDay(date: string): number {
   return Number(hour) === 0 ? standard : standard - HOUR
 }
 
+// Without an end time, the event ends with its day. Null if it has neither.
+function endsAt({ event_date, active_end }: EventTimes): number | null {
+  return active_end ? Date.parse(active_end) : event_date ? endOfDay(event_date) : null
+}
+
 /** When feedback closes: 9 days after the event ends. Null if the event has no date at all. */
-export function feedbackClosesAt({ event_date, active_end }: EventTimes): Date | null {
-  const end = active_end ? Date.parse(active_end) : event_date ? endOfDay(event_date) : null
+export function feedbackClosesAt(event: EventTimes): Date | null {
+  const end = endsAt(event)
   return end === null ? null : new Date(end + FEEDBACK_DAYS * 24 * HOUR)
 }
 
 export function isFeedbackOpen(event: EventTimes, now: Date): boolean {
+  const end = endsAt(event)
   const closes = feedbackClosesAt(event)
-  return closes !== null && now < closes
+  return end !== null && closes !== null && now.getTime() >= end && now < closes
 }

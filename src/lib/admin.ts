@@ -97,6 +97,8 @@ export type AdminData = {
 };
 
 export const ACTIVE_DAYS = 30;
+// Fewer answers are too easy to match to a person. The database applies the same minimum.
+export const MIN_RESPONSES = 3;
 
 export function summarize(
   profiles: ProfileRow[],
@@ -128,6 +130,9 @@ export function summarize(
     totals.set(f.user_id, total);
   }
 
+  const responses = new Map<string, number>();
+  for (const f of feedback) responses.set(f.event_id, (responses.get(f.event_id) ?? 0) + 1);
+
   return {
     members: profiles
       .map((p) => ({
@@ -149,7 +154,7 @@ export function summarize(
       (e) => e.active_end !== null && Date.parse(e.active_end) > now.getTime(),
     ).length,
     checkins: checkins.map((c) => ({ userId: c.user_id, eventId: c.event_id, at: c.checked_in_at })),
-    feedback: feedback.map((f) => ({
+    feedback: feedback.filter((f) => responses.get(f.event_id)! >= MIN_RESPONSES).map((f) => ({
       eventId: f.event_id,
       rating: f.rating,
       liked: f.liked,

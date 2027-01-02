@@ -6,7 +6,7 @@ export type FeedbackAccess =
   | { state: 'closed' }
   | { state: 'failed' }
 
-/** Only attendees can leave feedback, only once, and only until the deadline. */
+/** Only attendees can leave feedback, only once, and only after the event ends, until the deadline. */
 export async function loadFeedbackAccess(
   db: SupabaseClient,
   userId: string,

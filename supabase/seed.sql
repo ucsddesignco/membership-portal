@@ -118,3 +118,13 @@ select id, 4,
   'It ran a little long. A short break halfway through would help.',
   true, 'More hands-on mini exercises.'
 from public.events where slug = 'intro-to-design-26';
+
+-- Two more without a sender, as after an account is deleted, so admins reach the 3 needed to see answers
+insert into public.feedback (event_id, rating, liked, improve, would_return)
+select e.id, r.rating, r.liked, r.improve, r.would_return
+from public.events e
+cross join (values
+  (5::smallint, 'Friendly people and a clear activity.', 'More time for questions.', true),
+  (3::smallint, 'The slides were easy to follow.', 'The room was crowded.', false)
+) as r(rating, liked, improve, would_return)
+where e.slug = 'intro-to-design-26';

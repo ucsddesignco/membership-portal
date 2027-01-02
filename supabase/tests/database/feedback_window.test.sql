@@ -29,7 +29,7 @@ select throws_ok(pg_temp.send('22222222-0000-0000-0000-000000000002'), '42501', 
 select lives_ok(pg_temp.send('22222222-0000-0000-0000-000000000003'), 'without an end time, counts from the date');
 select throws_ok(pg_temp.send('22222222-0000-0000-0000-000000000004'), '42501', null, 'closed by date');
 select throws_ok(pg_temp.send('22222222-0000-0000-0000-000000000005'), '42501', null, 'an undated event takes none');
-select lives_ok(pg_temp.send('22222222-0000-0000-0000-000000000006'), 'open while the event is running');
+select throws_ok(pg_temp.send('22222222-0000-0000-0000-000000000006'), '42501', null, 'closed while the event is running');
 
 select * from finish();
 rollback;

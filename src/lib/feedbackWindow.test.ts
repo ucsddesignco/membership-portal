@@ -28,6 +28,17 @@ describe('isFeedbackOpen', () => {
     expect(isFeedbackOpen(event, new Date('2027-01-16T03:00:00Z'))).toBe(false)
   })
 
+  it('opens exactly when the event ends', () => {
+    expect(isFeedbackOpen(event, new Date('2027-01-07T02:59:59Z'))).toBe(false)
+    expect(isFeedbackOpen(event, new Date('2027-01-07T03:00:00Z'))).toBe(true)
+  })
+
+  it('without an end time, opens at midnight in San Diego', () => {
+    const dated = { event_date: '2027-01-06', active_end: null }
+    expect(isFeedbackOpen(dated, new Date('2027-01-07T07:59:59Z'))).toBe(false)
+    expect(isFeedbackOpen(dated, new Date('2027-01-07T08:00:00Z'))).toBe(true)
+  })
+
   it('is closed for an event with no date', () => {
     expect(isFeedbackOpen({ event_date: null, active_end: null }, new Date())).toBe(false)
   })

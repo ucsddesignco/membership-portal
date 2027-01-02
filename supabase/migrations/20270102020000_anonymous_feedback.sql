@@ -2,6 +2,7 @@
 -- feedback_sends records who has sent feedback (once per event, 20 points). feedback holds the
 -- answers. Neither has a timestamp or a shared key, so one can't be joined to the other.
 -- This removes the sender from answers already sent, and can't be undone.
+-- Feedback opens when the event ends. Admins see an event's answers once 3 people have responded.
 
 create table public.feedback_sends (
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -44,8 +45,22 @@ alter table public.feedback enable row level security;
 revoke all on public.feedback from anon, authenticated;
 grant select on public.feedback to authenticated;
 grant all on public.feedback to service_role;
-create policy "admins read all feedback" on public.feedback for select
-  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));
+
+create schema if not exists private;
+grant usage on schema private to authenticated, service_role;
+
+-- Fewer answers are too easy to match to a person. Runs as its owner so the policy below can
+-- count the table it protects.
+create function private.has_enough_feedback(p_event uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select count(*) >= 3 from public.feedback f where f.event_id = p_event
+$$;
+revoke all on function private.has_enough_feedback(uuid) from public, anon;
+grant execute on function private.has_enough_feedback(uuid) to authenticated, service_role;
+
+create policy "admins read feedback with 3 or more responses" on public.feedback for select
+  using (private.has_enough_feedback(event_id)
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin));
 
 create view public.feedback_export with (security_invoker = true) as
 select e.event_date as "Date", e.name as "Event", e.category as "Type",
@@ -54,6 +69,7 @@ select e.event_date as "Date", e.name as "Event", e.category as "Type",
        f.liked as "Liked", f.improve as "Could be better",
        coalesce(f.suggestions, '') as "Suggestions"
 from public.feedback f join public.events e on e.id = f.event_id
+where private.has_enough_feedback(f.event_id)
 order by e.event_date desc, f.id;
 
 create view public.feedback_summary with (security_invoker = true) as
@@ -62,22 +78,21 @@ select e.event_date as "Date", e.name as "Event", count(*) as "Responses",
        round(100.0 * avg(f.would_return::int), 0) as "% would come again"
 from public.feedback f join public.events e on e.id = f.event_id
 group by e.id, e.event_date, e.name
+having count(*) >= 3
 order by e.event_date desc;
 
 revoke all on public.feedback_export, public.feedback_summary from anon, authenticated;
 
 -- The only way to send feedback. It runs as its owner, in a schema the API doesn't expose.
-create schema if not exists private;
-grant usage on schema private to authenticated;
-
 create function private.send_feedback(
   p_event uuid, p_rating smallint, p_liked text, p_improve text, p_would_return boolean, p_suggestions text
 ) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  -- The same 9 days as src/lib/feedbackWindow.ts
+  -- The same window as src/lib/feedbackWindow.ts: from the end of the event, for 9 days
   if not exists (
     select 1 from public.checkins c join public.events e on e.id = c.event_id
     where c.user_id = auth.uid() and c.event_id = p_event
+      and now() >= coalesce(e.active_end, (e.event_date + 1)::timestamp at time zone 'America/Los_Angeles')
       and now() < coalesce(e.active_end, (e.event_date + 1)::timestamp at time zone 'America/Los_Angeles')
         + interval '216 hours'
   ) then

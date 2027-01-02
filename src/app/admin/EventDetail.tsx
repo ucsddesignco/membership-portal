@@ -128,7 +128,7 @@ export default function EventDetail({ data, event, reload, onEdit }: {
               </ul>
             </>
           ) : (
-            <p className="text-[13px] text-[#888]">no feedback yet</p>
+            <p className="text-[13px] text-[#888]">answers show once 3 people have responded</p>
           ))}
       </section>
     </div>
