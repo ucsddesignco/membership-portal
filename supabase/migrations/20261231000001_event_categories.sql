@@ -13,9 +13,13 @@ update public.events set category = 'GBM'
   where lower(btrim(category)) = 'gbm' and category <> 'GBM';
 update public.events set category = 'Workshop'
   where lower(btrim(category)) = 'workshop' and category <> 'Workshop';
--- Public events that never had one: Slime Social is the Social, the rest are GBMs
+-- Public events that never had one. Admins can change any of these afterwards.
 update public.events
-  set category = case when name ilike 'slime social%' then 'Social' else 'GBM' end
+  set category = case
+    when name ilike 'slime social%' then 'Social'
+    when name ilike 'futureproofing your career%' or name ilike 'intro to design%' then 'Workshop'
+    else 'GBM'
+  end
   where category is null and is_public;
 
 alter table public.events drop constraint if exists events_category_known;
