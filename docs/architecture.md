@@ -24,7 +24,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 | `/e/[slug]` | Event check-in |
 | `/dashboard` | A member's points and events attended |
 | `/events` | All dated events, newest first, marked attended, upcoming or missed |
-| `/events/[slug]/feedback` | Feedback form for an attended event, once per member, until 9 days after it ends |
+| `/events/[slug]/feedback` | Feedback form for an attended event, once per member, until the 9th day after it ends is over |
 | `/attendance/...` | Old links and printed QR codes. `next.config.ts` redirects them to the same path without `/attendance` |
 | `/login` | Sign-in |
 | `/privacy` | Privacy policy |
@@ -38,7 +38,7 @@ Describes what is on `main`. Update it in the PR that changes it.
 - `SECURITY DEFINER` functions are not executable by API users; the server calls `is_allowed_email` with the secret key
 - `event-thumbnails` is a public bucket: files load by URL, and only admins can list them
 - Sending feedback is worth 20 points. Members can't edit it after sending.
-- Feedback can be sent from when the event ends until 9 days after. The database enforces it; the app follows it with `src/lib/feedbackWindow.ts`
+- Feedback can be sent from when the event ends until midnight at the end of the 9th day after, San Diego time. The database enforces it; the app follows it with `src/lib/feedbackWindow.ts`
 - Feedback answers (`feedback`) are stored without the member. Who has sent it (`feedback_sends`) is separate, and neither has a time. Members send through the `send_feedback` function, which checks attendance and the window
 - Admins see an event's answers, averages and counts once 3 people have responded (the page, the admin API, admin database reads and the export views)
 - Feedback exports for the board: see `README.md`
