@@ -368,10 +368,17 @@ await tile.click();
 await page.getByTestId('panel').getByRole('listitem').first().waitFor();
 ok(await tile.innerText() === counted, 'drafts are not counted', counted);
 
-// The event page shows the category and copies the check-in link
+// The list and the event page show the category and copy the check-in link
 await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 await page.goto(APP + '/admin?tab=events');
+await row('Secret Draft').getByRole('button', { name: 'copy check-in link' }).click();
+await row('Secret Draft').getByText('link copied').waitFor();
+ok(await page.evaluate(() => navigator.clipboard.readText()) === `${APP}/e/secret-draft` && !page.url().includes('event='), 'list copies the link without opening the event');
+ok((await row('Secret Draft').innerText()).includes('GBM ·'), 'list shows the category');
+await page.evaluate(() => navigator.clipboard.writeText(''));
 await row('Secret Draft').getByRole('button', { name: /Secret Draft/ }).first().click();
+// Wait for the event page, as the list has its own copy buttons
+await page.getByTestId('count').waitFor();
 const copy = page.getByRole('button', { name: 'copy check-in link' });
 await copy.click();
 await page.getByText('link copied').waitFor();
@@ -380,7 +387,7 @@ ok((await page.locator('main').innerText()).includes('GBM ·'), 'category shown'
 await rest('/rest/v1/events', { method: 'POST', body: { slug: 'no-type', name: 'No Type', points: 10, is_public: false, category: null } });
 await page.goto(APP + '/admin?tab=events');
 await row('No Type').getByRole('button', { name: /No Type/ }).first().click();
-await copy.waitFor();
+await page.getByTestId('count').waitFor();
 ok((await page.locator('main').innerText()).includes('no event type'), 'missing category says so');
 
 // Signing out elsewhere turns log out into sign in
