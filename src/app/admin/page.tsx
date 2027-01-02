@@ -165,7 +165,7 @@ function Admin() {
 
           {activeTab === 'events' && data && !eventId && (
             <div>
-              <div className="mb-8 flex items-center justify-between gap-4 md:mt-20">
+              <div className="mb-10 flex items-center justify-between gap-4">
                 <h1 style={headingStyle}>events</h1>
                 {/* The plus has air around it, so 2px less on its side looks even */}
                 <button className="flex items-center gap-2" style={{ ...solidBtn, paddingLeft: 10 }} onClick={() => setAdding(true)}>
